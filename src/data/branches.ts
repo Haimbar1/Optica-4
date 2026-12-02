@@ -244,6 +244,12 @@ export function mapEmbedUrl(b: Branch): string {
   return `https://www.google.com/maps?q=${encodeURIComponent(q)}&hl=iw&z=15&output=embed`;
 }
 
+/** The business's official profiles (the same links the site footer shows) — written as sameAs. */
+export const SOCIAL_PROFILES = [
+  'https://www.instagram.com/hopticahatova/',
+  'https://www.facebook.com/profile.php?id=61561077188241',
+];
+
 /** schema.org Optician for the branch — Google's local results read this. */
 export function branchJsonLd(b: Branch): Record<string, unknown> {
   const url = `${SITE_URL}${branchPath(b)}`;
@@ -256,7 +262,8 @@ export function branchJsonLd(b: Branch): Record<string, unknown> {
     url,
     image: `${SITE_URL}/og-image.jpg`,
     priceRange: '₪150-₪1200',
-    ...(b.phone ? { telephone: b.phone } : {}),
+    sameAs: SOCIAL_PROFILES,
+    ...(b.phone ? { telephone: `+972${b.phone.replace(/\D/g, '').replace(/^0/, '')}` } : {}),
     address: {
       '@type': 'PostalAddress',
       ...(b.address ? { streetAddress: b.address } : {}),
@@ -265,6 +272,13 @@ export function branchJsonLd(b: Branch): Record<string, unknown> {
       addressCountry: 'IL',
     },
     ...(b.geo ? { geo: { '@type': 'GeoCoordinates', latitude: b.geo.lat, longitude: b.geo.lng } } : {}),
+    ...(b.geo || b.address
+      ? {
+          hasMap: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            b.geo ? `${b.geo.lat},${b.geo.lng}` : b.address,
+          )}`,
+        }
+      : {}),
     ...(b.hours.length
       ? {
           openingHoursSpecification: b.hours.map((h) => ({
