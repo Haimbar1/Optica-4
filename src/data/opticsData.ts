@@ -1,4 +1,4 @@
-import { FAQItem, FrameItem } from '../types';
+import type { FAQItem, FrameItem } from '../types';
 
 export const BUSINESS_INFO = {
   name: 'האופטיקה החברתית',
