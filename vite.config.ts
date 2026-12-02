@@ -6,7 +6,7 @@ import {defineConfig, Plugin} from 'vite';
 import {BRANCHES, Branch, SITE_URL, BRAND_NAME, ALL_BRANCH_NAMES, MULTI_BRANCH, branchJsonLd, hoursRows, branchPhone, displayPhone, branchWhatsapp} from './src/data/branches';
 import {faqFor} from './src/data/faq';
 
-const HOME_TITLE = `${BRAND_NAME} | בדיקת ראייה ומשקפיים ב-150 ₪ – ${ALL_BRANCH_NAMES}`;
+const HOME_TITLE = `${BRAND_NAME} | בדיקת ראייה ומשקפיים ב-150 ₪`;
 const HOME_DESCRIPTION = `מיזם אופטיקה חברתית: בדיקת ראייה חינם, משקפי ראייה מלאים ב-150 ₪ ועדשות מולטיפוקל מ-800 ₪. ${MULTI_BRANCH ? 'סניפים' : 'סניף'} ב${ALL_BRANCH_NAMES}. קביעת תור ביומן.`;
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
