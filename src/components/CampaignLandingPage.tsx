@@ -537,13 +537,13 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                     ✓ כן, זה הסניף שלי – פתחו יומן
                   </button>
                   <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-slate-700">
-                    <span className="font-semibold">לא הסניף שלכם?</span>
+                    <span className="w-full font-black text-slate-900 text-base">לא הסניף שלכם?</span>
                     {BRANCHES.filter((b) => b.slug !== branch.slug).map((b) => (
                       <button
                         key={b.slug}
                         type="button"
                         onClick={() => pickBranch(b.slug)}
-                        className="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-black px-4 py-2 rounded-lg cursor-pointer"
+                        className="w-full sm:w-auto bg-[#0047AB] hover:bg-[#003a8c] text-white font-black text-sm sm:text-base px-5 py-3 rounded-xl shadow-md cursor-pointer"
                       >
                         החלפה לסניף {b.name}
                       </button>
