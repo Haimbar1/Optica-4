@@ -177,6 +177,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onOp
             <a href="#catalog" className="hover:text-slate-300 transition-colors">קטלוג משקפיים</a>
             <a href="#booking" className="hover:text-slate-300 transition-colors">בדיקת ראייה</a>
             <a href="#about" className="hover:text-slate-300 transition-colors">אודות</a>
+            <a href="/about" className="hover:text-slate-300 transition-colors">מי אנחנו וצור קשר</a>
             <a href="#faq" className="hover:text-slate-300 transition-colors">שאלות נפוצות</a>
             <span className="text-slate-700">|</span>
             {/* Real /privacy and /terms URLs (Facebook's review looks for them); a click opens the pop-up instead */}
