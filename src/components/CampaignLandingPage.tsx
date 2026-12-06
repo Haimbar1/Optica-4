@@ -580,13 +580,24 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                       📍 קובעים תור בסניף <span className="text-[#0047AB]">{branch.name}</span>
                       {branch.address ? <span className="font-bold text-slate-700"> · {branch.address}</span> : null}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => { setConfirmedSlug(null); try { sessionStorage.removeItem("optica_branch_confirmed"); } catch { /* ignore */ } }}
-                      className="text-xs font-extrabold text-[#0047AB] hover:underline cursor-pointer"
-                    >
-                      החלפת סניף
-                    </button>
+                    {BRANCHES.length === 2 ? (
+                      <button
+                        type="button"
+                        id="booking-switch-branch"
+                        onClick={() => pickBranch(BRANCHES.find((b) => b.slug !== branch.slug)!.slug)}
+                        className="bg-[#0047AB] hover:bg-[#003a8c] text-white text-xs sm:text-sm font-black px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
+                      >
+                        החלפה לסניף {BRANCHES.find((b) => b.slug !== branch.slug)!.name}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setConfirmedSlug(null); try { sessionStorage.removeItem("optica_branch_confirmed"); } catch { /* ignore */ } }}
+                        className="bg-[#0047AB] text-white text-xs sm:text-sm font-black px-3 py-1.5 rounded-lg cursor-pointer"
+                      >
+                        החלפת סניף
+                      </button>
+                    )}
                   </div>
                   {/* Day Picker Pills: Select Clinic Days Starting from Earliest Open Hour */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
