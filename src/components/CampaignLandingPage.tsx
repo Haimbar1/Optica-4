@@ -63,6 +63,25 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
   const chosenBranch = useBranch();
   const mustChooseBranch = MULTI_BRANCH && !chosenBranch;
   const branch = chosenBranch || DEFAULT_BRANCH;
+  // A branch that only came from the link (not tapped by the visitor) must be confirmed first: links
+  // with the wrong branch, or visitors who never noticed it, used to end up booking at the wrong one.
+  const [confirmedSlug, setConfirmedSlug] = useState<string | null>(() => {
+    try { return sessionStorage.getItem('optica_branch_confirmed'); } catch { return null; }
+  });
+  const needsConfirm = MULTI_BRANCH && !!chosenBranch && confirmedSlug !== chosenBranch.slug;
+  const gated = mustChooseBranch || needsConfirm;
+  const confirmBranch = (slug: BranchSlug, how: 'confirmed' | 'switched') => {
+    setConfirmedSlug(slug);
+    try { sessionStorage.setItem('optica_branch_confirmed', slug); } catch { /* private mode */ }
+    try {
+      const w = window as any;
+      (w.dataLayer || (w.dataLayer = [])).push({ event: how === 'confirmed' ? 'branch_confirmed' : 'branch_switched', branch: slug });
+    } catch { /* tracking is optional */ }
+  };
+  const pickBranch = (slug: BranchSlug) => {
+    confirmBranch(slug, slug === chosenBranch?.slug ? 'confirmed' : 'switched');
+    if (onSwitchBranch) onSwitchBranch(slug);
+  };
   const hasCalendar = !!branch.calLink;
   const waLink = whatsappLink(branch);
   const waPhone = displayPhone(branchWhatsapp(branch));
@@ -98,7 +117,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
 
   // Official Cal.com inline embed: lets us hide the event-type details panel (left column)
   useEffect(() => {
-    if (mustChooseBranch || bookingMode !== 'calendar' || !branch.calLink) return;
+    if (gated || bookingMode !== 'calendar' || !branch.calLink) return;
     const w = window as any;
     if (!w.Cal) {
       (function (C: any, A: string, L: string) {
@@ -141,7 +160,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
     w.Cal('ui', { hideEventTypeDetails: true, layout: 'month_view' });
     const t = setTimeout(() => setIframeLoaded(true), 2500);
     return () => clearTimeout(t);
-  }, [mustChooseBranch, bookingMode, selectedDate, branch.calLink]);
+  }, [gated, bookingMode, selectedDate, branch.calLink]);
 
   const scrollToBooking = () => {
     const el = document.getElementById('booking-above-fold-card');
@@ -291,6 +310,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
         lead_source: utmSource,
         lead_campaign: utmCampaign,
         lead_interest: interestLabel,
+        branch: branch.slug,
       });
     } catch {
       // Fallback is smooth
@@ -351,7 +371,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
               </div>
 
               {/* Location & Hours Card */}
-              <div className={`${mustChooseBranch ? 'hidden' : ''} bg-white border border-slate-200 rounded-2xl p-3 shadow-2xs space-y-2 text-xs text-slate-700`}>
+              <div className={`${gated ? 'hidden' : ''} bg-white border border-slate-200 rounded-2xl p-3 shadow-2xs space-y-2 text-xs text-slate-700`}>
                 <div className="flex items-start gap-2">
                   <MapPin className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                   <div className="text-[11px] leading-tight">
@@ -424,13 +444,13 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                   </span>
                   <div className={`grid gap-1.5 ${BRANCHES.length > 2 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
                     {BRANCHES.map((b) => {
-                      const active = !mustChooseBranch && b.slug === branch.slug;
+                      const active = !gated && b.slug === branch.slug;
                       return (
                         <button
                           key={b.slug}
                           type="button"
                           id={`booking-branch-${b.slug}`}
-                          onClick={() => onSwitchBranch && onSwitchBranch(b.slug)}
+                          onClick={() => pickBranch(b.slug)}
                           aria-pressed={active}
                           className={`py-1.5 px-2 rounded-lg text-right sm:text-center transition-all cursor-pointer ${
                             active
@@ -446,8 +466,8 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                       );
                     })}
                   </div>
-                  {!mustChooseBranch && (
-                    <p id="booking-branch-confirm" className="mt-1.5 text-[11px] sm:text-xs font-bold text-amber-100">
+                  {!gated && (
+                    <p id="booking-branch-confirm" className="mt-1.5 text-xs sm:text-sm font-bold text-amber-100">
                       ✅ התור נקבע בסניף <span className="text-amber-300 font-black">{branch.name}</span>
                       {branch.address ? ` – ${branch.address}` : ''}. לא הסניף שלכם? בחרו סניף אחר למעלה.
                     </p>
@@ -456,14 +476,14 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                 )}
 
                 {/* The chosen branch's phones / WhatsApp — for those who'd rather call */}
-                {!mustChooseBranch && (
+                {!gated && (
                 <div className="mb-2 sm:mb-2.5">
                   <BranchContacts branch={branch} tone="dark" columns={4} />
                 </div>
                 )}
 
                 {/* Mode Selector Tabs: Calendar is DEFAULT */}
-                <div className={`${mustChooseBranch ? 'hidden' : 'grid'} grid-cols-2 gap-2 bg-slate-950/40 p-1 sm:p-1.5 rounded-xl border border-white/10`}>
+                <div className={`${gated ? 'hidden' : 'grid'} grid-cols-2 gap-2 bg-slate-950/40 p-1 sm:p-1.5 rounded-xl border border-white/10`}>
                   <button
                     id="tab-calendar-mode-btn"
                     onClick={() => setBookingMode('calendar')}
@@ -502,8 +522,38 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                 </div>
               )}
 
+              {/* Branch came from the link: the visitor confirms it before anything can be booked */}
+              {needsConfirm && (
+                <div id="booking-confirm-branch" className="p-5 sm:p-7 bg-white text-center space-y-4">
+                  <p className="text-sm text-slate-600 font-semibold">הקישור שלכם מוביל לסניף</p>
+                  <p className="font-black text-slate-900 text-2xl sm:text-3xl font-['Rubik']">📍 {branch.name}</p>
+                  {branch.address && <p className="text-base font-bold text-slate-700">{branch.address}</p>}
+                  <button
+                    type="button"
+                    id="booking-confirm-branch-yes"
+                    onClick={() => confirmBranch(branch.slug, 'confirmed')}
+                    className="w-full bg-[#62B83E] hover:bg-[#4C9C29] text-white font-black text-base sm:text-lg px-6 py-3.5 rounded-xl shadow-md cursor-pointer"
+                  >
+                    ✓ כן, זה הסניף שלי – פתחו יומן
+                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-slate-700">
+                    <span className="font-semibold">לא הסניף שלכם?</span>
+                    {BRANCHES.filter((b) => b.slug !== branch.slug).map((b) => (
+                      <button
+                        key={b.slug}
+                        type="button"
+                        onClick={() => pickBranch(b.slug)}
+                        className="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-black px-4 py-2 rounded-lg cursor-pointer"
+                      >
+                        החלפה לסניף {b.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* TAB 1 (DEFAULT): Embedded Interactive Cal.com Calendar */}
-              {!mustChooseBranch && bookingMode === 'calendar' && !hasCalendar && (
+              {!gated && bookingMode === 'calendar' && !hasCalendar && (
                 <div className="p-6 sm:p-8 bg-white text-center space-y-3">
                   <p className="font-black text-slate-900 text-lg font-['Rubik']">
                     {branch.comingSoon ? `סניף ${branch.name} נפתח בקרוב` : `היומן של סניף ${branch.name} ייפתח לקביעה באתר בקרוב`}
@@ -523,8 +573,21 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                 </div>
               )}
 
-              {!mustChooseBranch && bookingMode === 'calendar' && hasCalendar && (
+              {!gated && bookingMode === 'calendar' && hasCalendar && (
                 <div className="p-2.5 sm:p-4 bg-white space-y-2.5">
+                  <div id="booking-branch-bar" className="bg-amber-50 border-2 border-amber-400 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-black text-slate-900 text-sm sm:text-base">
+                      📍 קובעים תור בסניף <span className="text-[#0047AB]">{branch.name}</span>
+                      {branch.address ? <span className="font-bold text-slate-700"> · {branch.address}</span> : null}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { setConfirmedSlug(null); try { sessionStorage.removeItem("optica_branch_confirmed"); } catch { /* ignore */ } }}
+                      className="text-xs font-extrabold text-[#0047AB] hover:underline cursor-pointer"
+                    >
+                      החלפת סניף
+                    </button>
+                  </div>
                   {/* Day Picker Pills: Select Clinic Days Starting from Earliest Open Hour */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     <span className="text-xs font-bold text-slate-700">ימי בדיקות קרובים:</span>
@@ -628,7 +691,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
               )}
 
               {/* TAB 2: Fast Name & Phone Callback Form */}
-              {!mustChooseBranch && bookingMode === 'callback' && (
+              {!gated && bookingMode === 'callback' && (
                 <div className="p-4 sm:p-7 bg-white space-y-4">
                   {submitSuccess ? (
                     <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-6 sm:p-8 text-center space-y-3 animate-in fade-in">
@@ -952,7 +1015,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
           </div>
 
           {/* Location & Hours Quick Bar */}
-          <div className={`${mustChooseBranch ? 'hidden' : 'flex'} bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-2xs flex-wrap items-center justify-between gap-2.5 text-xs text-slate-700`}>
+          <div className={`${gated ? 'hidden' : 'flex'} bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-2xs flex-wrap items-center justify-between gap-2.5 text-xs text-slate-700`}>
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-red-500 shrink-0" />
               <span>
@@ -1163,7 +1226,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
       {/* SECTION: Location & Waze Navigation */}
       {/* (אמירים: the detailed arrival guide; another branch: its address, hours and contacts) */}
       {/* ========================================================================= */}
-      {mustChooseBranch ? null : branch.slug === 'amirim' ? (
+      {gated ? null : branch.slug === 'amirim' ? (
       <section className="py-12 bg-slate-50 border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="bg-gradient-to-br from-slate-900 via-[#0A2540] to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
