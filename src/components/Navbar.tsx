@@ -13,9 +13,11 @@ interface NavbarProps {
   onOpenHome?: () => void;
   /** Home page: scroll to the branches; a branch's page: back to the home page */
   onOpenBranches?: () => void;
+  /** The section isn't on this page (e.g. /about): go to the home page and scroll to it */
+  onGoSection?: (id: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenBooking, onOpenCampaign, onOpenTryOn, onOpenHome, onOpenBranches }) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenBooking, onOpenCampaign, onOpenTryOn, onOpenHome, onOpenBranches, onGoSection }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const branch = useBranch();
   const hours = branch ? hoursInline(branch) : '';
@@ -25,10 +27,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
   const navItems = [
     { id: 'booking', label: 'תיאום תור' },
     { id: 'branches', label: branch ? 'כל הסניפים' : MULTI_BRANCH ? 'הסניפים שלנו' : 'איך מגיעים' },
-    { id: 'about', label: 'אופטיקה חברתית' },
+    { id: 'social', label: 'אופטיקה חברתית' },
     { id: 'faq', label: 'שאלות ותשובות' },
     // a real page (static HTML), so people and crawlers find "צור קשר" in the main menu
-    { id: 'contact-page', label: 'צור קשר' },
+    { id: 'contact-page', label: 'אודות וצור קשר' },
     // The address / arrival section is on a branch's page (the home page lists the branches instead)
     ...(branch ? [{ id: 'contact', label: 'הוראות הגעה' }] : []),
   ];
@@ -50,9 +52,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
       return;
     }
 
-    const elem = document.getElementById(id);
+    const target = id === 'social' ? 'about' : id;
+    const elem = document.getElementById(target);
     if (elem) {
       elem.scrollIntoView({ behavior: 'smooth' });
+    } else if (onGoSection) {
+      onGoSection(target);
     }
   };
 

@@ -26,9 +26,17 @@ interface FooterProps {
   onOpenPrivacy?: () => void;
   onOpenTerms?: () => void;
   onOpenBranch?: (slug: BranchSlug) => void;
+  /** Scroll to a section of the home / branch page (from another page: go there first) */
+  onGoSection?: (id: string) => void;
+  /** The glasses catalog: the frames page with the try-on */
+  onOpenTryOn?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onOpenBranch }) => {
+export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onOpenBranch, onGoSection, onOpenTryOn }) => {
+  const sectionLink = (id: string) => ({
+    href: `/#${id}`,
+    onClick: (e: React.MouseEvent) => { if (onGoSection) { e.preventDefault(); onGoSection(id); } },
+  });
   const branch = useBranch();
   const phone = branchPhone(branch);
   // The home page has no branch: its phones are the main branch's (Amirim)
@@ -174,11 +182,11 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onOp
         <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-slate-500 gap-4">
           <p>© {new Date().getFullYear()} האופטיקה החברתית – {ALL_BRANCH_NAMES}. כל הזכויות שמורות.</p>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
-            <a href="#catalog" className="hover:text-slate-300 transition-colors">קטלוג משקפיים</a>
-            <a href="#booking" className="hover:text-slate-300 transition-colors">בדיקת ראייה</a>
-            <a href="#about" className="hover:text-slate-300 transition-colors">אודות</a>
-            <a href="/about" className="hover:text-slate-300 transition-colors">מי אנחנו וצור קשר</a>
-            <a href="#faq" className="hover:text-slate-300 transition-colors">שאלות נפוצות</a>
+            <a href="/?page=tryon" onClick={(e) => { if (onOpenTryOn) { e.preventDefault(); onOpenTryOn(); } }} className="hover:text-slate-300 transition-colors">קטלוג משקפיים</a>
+            <a href={bookingPageHref()} className="hover:text-slate-300 transition-colors">בדיקת ראייה</a>
+            <a {...sectionLink('about')} className="hover:text-slate-300 transition-colors">אודות</a>
+            <a href="/about" className="hover:text-slate-300 transition-colors">אודות וצור קשר</a>
+            <a {...sectionLink('faq')} className="hover:text-slate-300 transition-colors">שאלות נפוצות</a>
             <span className="text-slate-700">|</span>
             {/* Real /privacy and /terms URLs (Facebook's review looks for them); a click opens the pop-up instead */}
             <a

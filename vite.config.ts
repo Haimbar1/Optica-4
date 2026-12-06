@@ -5,6 +5,7 @@ import fs from 'fs';
 import {defineConfig, Plugin} from 'vite';
 import {BRANCHES, Branch, SITE_URL, BRAND_NAME, ALL_BRANCH_NAMES, MULTI_BRANCH, branchJsonLd, hoursRows, branchPhone, displayPhone, branchWhatsapp} from './src/data/branches';
 import {faqFor} from './src/data/faq';
+import {INFO_PAGES} from './src/data/infoPages';
 
 const HOME_TITLE = `${BRAND_NAME} | בדיקת ראייה ומשקפיים ב-150 ₪`;
 const HOME_DESCRIPTION = `מיזם אופטיקה חברתית: בדיקת ראייה חינם, משקפי ראייה מלאים ב-150 ₪ ועדשות מולטיפוקל מ-800 ₪. ${MULTI_BRANCH ? 'סניפים' : 'סניף'} ב${ALL_BRANCH_NAMES}. קביעת תור ביומן.`;
@@ -85,8 +86,25 @@ function branchPages(): Plugin {
           withHead(home, b.seoTitle, b.seoDescription, `${SITE_URL}/${b.slug}`, branchJsonLd(b), branchNoscript(b), b),
         );
       }
+      // /about, /privacy, /terms: the same page shell, with the document's text inside #root for crawlers
+      const shell = home.replace(/\s*<script type="application\/ld\+json" id="services-jsonld">[\s\S]*?<\/script>/, '');
+      for (const p of INFO_PAGES) {
+        const url = `${SITE_URL}/${p.id}`;
+        const headFile = path.resolve(__dirname, `src/content/${p.id}.head.html`);
+        const extraHead = fs.existsSync(headFile) ? fs.readFileSync(headFile, 'utf8') : '';
+        const html = shell
+          .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(p.title)}</title>`)
+          .replace(/(<meta name="description" content=")[^"]*(")/, (_m, a, b) => `${a}${esc(p.description)}${b}`)
+          .replace(/(<link rel="canonical" href=")[^"]*(")/, (_m, a, b) => `${a}${url}${b}`)
+          .replace(/(<meta property="og:title" content=")[^"]*(")/, (_m, a, b) => `${a}${esc(p.title)}${b}`)
+          .replace(/(<meta property="og:description" content=")[^"]*(")/, (_m, a, b) => `${a}${esc(p.description)}${b}`)
+          .replace(/(<meta property="og:url" content=")[^"]*(")/, (_m, a, b) => `${a}${url}${b}`)
+          .replace('<div id="root"></div>', () => `<div id="root"><main class="info-doc">${fs.readFileSync(path.resolve(__dirname, `src/content/${p.id}.html`), 'utf8')}</main></div>`)
+          .replace('</head>', () => `${extraHead}  </head>`);
+        fs.writeFileSync(path.join(outDir, `${p.id}.html`), html);
+      }
       const today = new Date().toISOString().slice(0, 10);
-      const urls = ['/', ...BRANCHES.map((b) => `/${b.slug}`), '/about'];
+      const urls = ['/', ...BRANCHES.map((b) => `/${b.slug}`), ...INFO_PAGES.map((p) => `/${p.id}`)];
       fs.writeFileSync(
         path.join(outDir, 'sitemap.xml'),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls

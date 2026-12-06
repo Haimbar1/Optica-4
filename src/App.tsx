@@ -13,7 +13,9 @@ import { TryOnPage } from './components/TryOnPage';
 import { OurFramesSection } from './components/OurFramesSection';
 import { BranchesSection } from './components/BranchesSection';
 import { BranchLocationSection } from './components/BranchLocationSection';
+import { InfoPageContent } from './components/InfoPage';
 import { BranchContext } from './branchContext';
+import { InfoPage, detectInfoPage } from './data/infoPages';
 import {
   Branch,
   BranchSlug,
@@ -26,7 +28,7 @@ import {
   ALL_BRANCH_NAMES,
 } from './data/branches';
 
-type Page = 'main' | 'campaign' | 'tryon';
+type Page = 'main' | 'campaign' | 'tryon' | 'info';
 
 function checkIsTryOn(): boolean {
   if (typeof window === 'undefined') return false;
@@ -59,7 +61,18 @@ function setMeta(selector: string, attr: string, value: string) {
 
 // Title, description, canonical and Google's structured data follow the open branch
 // (the built HTML of each branch page already has them — this keeps them right while moving inside the site).
-function applyHead(branch: Branch | null) {
+function applyHead(branch: Branch | null, info: InfoPage | null) {
+  if (info) {
+    // /about, /privacy, /terms: the built page already carries its own head — keep it right while moving inside the site
+    const url = `${SITE_URL}/${info.id}`;
+    document.title = info.title;
+    setMeta('meta[name="description"]', 'content', info.description);
+    setMeta('link[rel="canonical"]', 'href', url);
+    setMeta('meta[property="og:title"]', 'content', info.title);
+    setMeta('meta[property="og:description"]', 'content', info.description);
+    setMeta('meta[property="og:url"]', 'content', url);
+    return;
+  }
   const title = branch ? branch.seoTitle : HOME_TITLE;
   const description = branch ? branch.seoDescription : HOME_DESCRIPTION;
   const url = `${SITE_URL}${branch ? `/${branch.slug}` : '/'}`;
@@ -79,6 +92,7 @@ function applyHead(branch: Branch | null) {
 }
 
 function detectPage(): Page {
+  if (detectInfoPage() && !checkIsCampaign() && !checkIsTryOn()) return 'info';
   if (checkIsTryOn()) return 'tryon';
   return checkIsCampaign() ? 'campaign' : 'main';
 }
@@ -109,7 +123,7 @@ function checkIsCampaign(): boolean {
 export default function App() {
   const [currentPage, setCurrentPage] = useState<Page>(detectPage);
   const [branch, setBranch] = useState<Branch | null>(detectBranch);
-  const [activeTab, setActiveTab] = useState('hero'); 
+  const [activeTab, setActiveTab] = useState(() => (detectInfoPage()?.id === 'about' ? 'contact-page' : 'hero'));
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms'>('privacy');
 
@@ -128,8 +142,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    applyHead(branch);
-  }, [branch]);
+    applyHead(branch, currentPage === 'info' ? detectInfoPage() : null);
+  }, [branch, currentPage]);
 
   // The page's URL with every other parameter kept (utm_campaign, utm_source, fbclid ...),
   // so a booking made after moving between pages still says where the visitor came from.
@@ -139,7 +153,8 @@ export default function App() {
     ['page', 'p', 'lp', '150', 'tryon', 'frame', 'branch'].forEach((k) => params.delete(k));
     const target = to === undefined ? branch : to;
     // Any path that isn't a branch's (/campaign, /150 ...) is left as is when staying put
-    const pathname = to === undefined && !branch ? window.location.pathname : target ? `/${target.slug}` : '/';
+    const onInfoPath = detectInfoPage() !== null;
+    const pathname = to === undefined && !branch && !onInfoPath ? window.location.pathname : target ? `/${target.slug}` : '/';
     // "?campaign=<name>" also opens the campaign page - keep the name as utm_campaign instead
     const campaign = params.get('campaign') || params.get('campiagn');
     params.delete('campaign');
@@ -180,6 +195,18 @@ export default function App() {
     }
   };
 
+  // A section of the home page, from any page: scroll to it, or go to the home page first
+  const goSection = (id: string) => {
+    const elem = document.getElementById(id);
+    if (elem && currentPage === 'main') {
+      setActiveTab(id);
+      elem.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    navigateTo('main', null);
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 150);
+  };
+
   const handleOpenPrivacy = () => {
     setLegalModalTab('privacy');
     setIsLegalModalOpen(true);
@@ -189,6 +216,29 @@ export default function App() {
     setLegalModalTab('terms');
     setIsLegalModalOpen(true);
   };
+
+  if (currentPage === 'info') {
+    const info = detectInfoPage();
+    return (
+      <BranchContext.Provider value={null}>
+      <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-['Assistant',sans-serif]">
+        <Navbar
+          onOpenHome={openHome}
+          onOpenBranches={() => goSection('branches')}
+          onGoSection={goSection}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onOpenBooking={openBooking}
+          onOpenCampaign={() => navigateTo('campaign')}
+          onOpenTryOn={() => navigateTo('tryon')}
+        />
+        {info && <InfoPageContent page={info} />}
+        <Footer onOpenBranch={openBranch} onGoSection={goSection} onOpenTryOn={() => navigateTo('tryon')} />
+        <ChatWidget isCampaignPage={false} />
+      </div>
+      </BranchContext.Provider>
+    );
+  }
 
   if (currentPage === 'tryon') {
     return (
@@ -236,6 +286,7 @@ export default function App() {
       <Navbar
         onOpenHome={openHome}
         onOpenBranches={() => (branch ? openHome() : scrollToSection('branches'))}
+        onGoSection={goSection}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenBooking={openBooking}
@@ -269,6 +320,8 @@ export default function App() {
         onOpenPrivacy={handleOpenPrivacy}
         onOpenTerms={handleOpenTerms}
         onOpenBranch={openBranch}
+        onGoSection={goSection}
+        onOpenTryOn={() => navigateTo('tryon')}
       />
       <ChatWidget isCampaignPage={false} />
 
