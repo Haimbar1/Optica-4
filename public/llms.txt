@@ -29,5 +29,6 @@
 - [דף הבית](https://www.goodoptika.com/): סקירת המיזם, השירותים וקביעת תור
 - [סניף אמירים](https://www.goodoptika.com/amirim): פרטי הסניף, שעות פעילות והגעה
 - [סניף פרדס חנה-כרכור](https://www.goodoptika.com/pardes-hanna): פרטי הסניף, שעות פעילות והגעה
+- [מי אנחנו וצור קשר](https://www.goodoptika.com/about): מהי אופטיקה חברתית, כתובות, טלפונים, שעות והגעה לשני הסניפים
 - [מדיניות פרטיות](https://www.goodoptika.com/privacy)
 - [תנאי שימוש](https://www.goodoptika.com/terms)
