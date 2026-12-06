@@ -33,7 +33,7 @@ const staticBody = (branch: Branch | null): string => {
   return `<main><h1>${esc(title)}</h1><p>${esc(intro)}</p>` +
     list.map(branchHtml).join('') +
     `<section><h2>שאלות ותשובות נפוצות</h2>${faq.map((f) => `<h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p>`).join('')}</section>` +
-    `<nav><a href="/privacy">מדיניות פרטיות</a> · <a href="/terms">תנאי שימוש</a></nav></main>`;
+    `<nav><a href="/about">מי אנחנו וצור קשר</a> · <a href="/privacy">מדיניות פרטיות</a> · <a href="/terms">תנאי שימוש</a></nav></main>`;
 };
 
 const faqJsonLd = (branch: Branch | null) => ({
@@ -86,7 +86,7 @@ function branchPages(): Plugin {
         );
       }
       const today = new Date().toISOString().slice(0, 10);
-      const urls = ['/', ...BRANCHES.map((b) => `/${b.slug}`)];
+      const urls = ['/', ...BRANCHES.map((b) => `/${b.slug}`), '/about'];
       fs.writeFileSync(
         path.join(outDir, 'sitemap.xml'),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
