@@ -75,7 +75,7 @@ export const DEFAULT_WEB_BOT: WebBot = {
 /** The n8n webhook every web bot talks to (it answers by the bot_id it gets) */
 export const WEB_BOT_WEBHOOK = 'https://n8n.srv1239769.hstgr.cloud/webhook/65325d34-0c9e-4cc3-8b7c-c03c47105b3a';
 
-export const SITE_URL = 'https://optica-4.vercel.app';
+export const SITE_URL = 'https://www.goodoptika.com';
 export const BRAND_NAME = 'האופטיקה החברתית';
 
 // ─── Turning a branch off / on ───────────────────────────────────────────────────────────────

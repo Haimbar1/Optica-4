@@ -27,13 +27,19 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
     { id: 'branches', label: branch ? 'כל הסניפים' : MULTI_BRANCH ? 'הסניפים שלנו' : 'איך מגיעים' },
     { id: 'about', label: 'אופטיקה חברתית' },
     { id: 'faq', label: 'שאלות ותשובות' },
+    // a real page (static HTML), so people and crawlers find "צור קשר" in the main menu
+    { id: 'contact-page', label: 'צור קשר' },
     // The address / arrival section is on a branch's page (the home page lists the branches instead)
     ...(branch ? [{ id: 'contact', label: 'הוראות הגעה' }] : []),
   ];
 
   const handleNavClick = (id: string) => {
-    setActiveTab(id);
     setMobileMenuOpen(false);
+    if (id === 'contact-page') {
+      window.location.assign('/about');
+      return;
+    }
+    setActiveTab(id);
     // "תיאום תור" goes to the page with the embedded calendar
     if (id === 'booking') {
       onOpenBooking();
