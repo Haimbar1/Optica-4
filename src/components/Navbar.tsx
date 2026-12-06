@@ -137,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
           </div>
 
           {/* Navigation Links - Visible in Top Header */}
-          <nav className="hidden xl:flex items-center gap-1.5 min-w-0">
+          <nav className="hidden xl:flex flex-1 items-center justify-center gap-1 2xl:gap-1.5 min-w-0 px-2">
             {navItems.map((item) => {
               const isBooking = item.id === 'booking';
               const isActive = activeTab === item.id;
@@ -157,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
                 <button
                   key={item.id}
                   onClick={() => handleNavClick(item.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs xl:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${btnStyle}`}
+                  className={`px-2 2xl:px-3.5 py-1.5 rounded-xl text-xs xl:text-[13px] 2xl:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${btnStyle}`}
                 >
                   {item.label}
                 </button>
@@ -168,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
               <button
                 id="navbar-campaign-link-btn"
                 onClick={onOpenCampaign}
-                className="px-3.5 py-1.5 rounded-xl text-xs xl:text-sm font-black bg-gradient-to-r from-[#62B83E] to-[#4C9C29] text-white hover:opacity-95 shadow-xs flex items-center gap-1.5 cursor-pointer animate-pulse whitespace-nowrap"
+                className="px-2 2xl:px-3.5 py-1.5 rounded-xl text-xs xl:text-[13px] 2xl:text-sm font-black bg-gradient-to-r from-[#62B83E] to-[#4C9C29] text-white hover:opacity-95 shadow-xs flex items-center gap-1.5 cursor-pointer animate-pulse whitespace-nowrap"
               >
                 <span>🔥 מבצע 150 ₪</span>
               </button>
@@ -178,7 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
               <button
                 id="navbar-tryon-btn"
                 onClick={onOpenTryOn}
-                className="px-3.5 py-1.5 rounded-xl text-xs xl:text-sm font-bold bg-[#E8F0FE] text-[#0047AB] hover:bg-blue-100 border border-blue-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-2 2xl:px-3.5 py-1.5 rounded-xl text-xs xl:text-[13px] 2xl:text-sm font-bold bg-[#E8F0FE] text-[#0047AB] hover:bg-blue-100 border border-blue-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Glasses className="w-4 h-4" />
                 <span>מדידת משקפיים</span>
@@ -187,7 +187,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
           </nav>
 
           {/* CTA Action Buttons */}
-          <div className="hidden sm:flex items-center gap-2.5">
+          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
             <a
               href={waLink}
               target="_blank"
@@ -196,7 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenB
               title="וואטסאפ החנות"
             >
               <MessageCircle className="w-4 h-4 fill-[#25D366] text-[#25D366]" />
-              <span className="hidden xl:inline">וואטסאפ</span>
+              <span className="hidden 2xl:inline">וואטסאפ</span>
             </a>
           </div>
 
