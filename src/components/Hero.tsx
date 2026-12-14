@@ -29,6 +29,10 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onOpenContact, onNavi
   const handleCatalogClick = () => {
     if (onNavigateToCatalog) {
       onNavigateToCatalog();
+    } else if (onOpenTryOn) {
+      // The frames catalog = the try-on page (like the footer's "קטלוג משקפיים");
+      // the old #catalog section is no longer on the page, so the link did nothing.
+      onOpenTryOn();
     } else {
       document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
     }
