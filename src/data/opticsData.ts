@@ -3,13 +3,7 @@ import type { FAQItem, FrameItem } from '../types';
 export const BUSINESS_INFO = {
   name: 'האופטיקה החברתית',
   subtitle: 'מיזם אופטיקה חברתית באמירים',
-  address: 'מצפה מנחם 86, אמירים',
-  wazeUrl: 'https://waze.com/ul?ll=32.936389,35.454517&navigate=yes',
-  calComUrl: 'https://cal.com/haoptika-hatova/30min',
-  workingHours: [
-    { days: "יום א'", hours: "10:00-15:00" },
-    { days: "ימים ד', ה'", hours: "12:00-18:00" },
-  ],
+  // (address, Waze, booking link and opening hours: the portal's branch card → src/data/branches.ts)
   phoneZvika: '055-250-2584',
   phoneZvikaRaw: '0552502584',
   webBotWebhook: 'https://n8n.srv1239769.hstgr.cloud/webhook/65325d34-0c9e-4cc3-8b7c-c03c47105b3a',

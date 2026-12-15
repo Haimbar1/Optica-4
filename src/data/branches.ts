@@ -1,11 +1,14 @@
 // The optics' branches. Every page, button and form that shows an address, hours, a phone or the
 // booking calendar reads it from here — add a branch here, not as new hardcoded text in a component.
 //
-// A field left empty (address, calLink, hours, phone, whatsapp) is simply not shown: the site then
-// says "בתיאום מראש" / "נחזור אליכם" for that branch instead of inventing a detail.
+// Opening hours, address, area note, phones, WhatsApp, Waze and the booking link are NOT typed here:
+// they live in the portal's "כרטיס סניף" (one place for every system — Haim, 2026-12-15) and are laid
+// onto these objects by branchLive.ts (in the browser, at build time and in the server). Here they
+// start empty; a field left empty is simply not shown: the site then says "בתיאום מראש" /
+// "נחזור אליכם" for that branch instead of inventing a detail.
 //
 // This file is also read by vite.config.ts (to write each branch's own HTML head for Google /
-// Facebook / WhatsApp previews) — keep it plain data, with no imports.
+// Facebook / WhatsApp previews) and server.ts — keep it plain data, with no imports.
 
 export type BranchSlug = 'amirim' | 'pardes-hanna' | 'shlomi';
 
@@ -18,11 +21,13 @@ export interface BranchHours {
 
 export interface Branch {
   slug: BranchSlug;
+  /** The branch's business in the portal — its "כרטיס סניף" holds the hours / address / phones */
+  portalTenantId: number;
   /** Short name: "אמירים" */
   name: string;
   /** "באמירים" / "בפרדס חנה-כרכור" */
   inName: string;
-  /** Street address — empty = not published yet */
+  /** Street address — from the portal; empty = not published yet */
   address: string;
   /** A line under the address: area, parking */
   areaNote: string;
@@ -33,6 +38,7 @@ export interface Branch {
   geo?: { lat: number; lng: number };
   /** The branch's own Cal.com event: "<user>/<event>" — empty = no online calendar yet */
   calLink: string;
+  /** Opening hours — from the portal's card */
   hours: BranchHours[];
   /** The store's phone, "055-250-2584" */
   phone: string;
@@ -84,25 +90,19 @@ export const BRAND_NAME = 'האופטיקה החברתית';
 // delete its slug from this list (or empty the list) and redeploy.
 export const HIDDEN_BRANCHES: BranchSlug[] = ['shlomi'];
 
+/** The fields the portal's card fills (branchLive.ts) — empty until it is read. */
+const FROM_PORTAL = () => ({ address: '', areaNote: '', wazeUrl: '', calLink: '', hours: [] as BranchHours[], phone: '', phoneContact: '', whatsapp: '' });
+
 /** Every branch, shown or hidden. The site reads BRANCHES (only the shown ones). */
 export const ALL_BRANCHES: Branch[] = [
   {
     slug: 'amirim',
+    portalTenantId: 1,
     name: 'אמירים',
     inName: 'באמירים',
-    address: 'מצפה מנחם 86, אמירים',
-    areaNote: 'מושב אמירים, מועצה אזורית מרום הגליל (גליל עליון) • חניה חופשית במקום',
+    ...FROM_PORTAL(),
     distanceNote: "15 דק' מכרמיאל, 20 דק' מצפת",
-    wazeUrl: 'https://waze.com/ul?ll=32.936389,35.454517&navigate=yes',
     geo: { lat: 32.936389, lng: 35.454517 },
-    calLink: 'haoptika-hatova/30min',
-    hours: [
-      { day: 0, from: '10:00', to: '15:00' },
-      { day: 3, from: '12:00', to: '18:00' },
-      { day: 4, from: '12:00', to: '18:00' },
-    ],
-    phone: '055-250-2584',
-    whatsapp: '972545404183',
     botPhone: '04-376-3118',
     bookingContact: { name: 'חנה', phone: '054-913-1704' },
     nearby: ['כרמיאל', 'צפת', 'ראש פינה', 'חצור הגלילית', 'מירון', 'ספסופה', 'כפר שמאי', 'פקיעין', 'מגדל תפן', 'מרום הגליל'],
@@ -113,24 +113,13 @@ export const ALL_BRANCHES: Branch[] = [
   },
   {
     slug: 'pardes-hanna',
+    portalTenantId: 5,
     name: 'פרדס חנה-כרכור',
     inName: 'בפרדס חנה-כרכור',
-    address: 'נחלה 6, מרכז "שדות", כרכור',
-    areaNote: 'מרכז "שדות", כרכור – פרדס חנה-כרכור',
+    ...FROM_PORTAL(),
     distanceNote: 'ליד בנימינה, חדרה וזכרון יעקב',
-    wazeUrl: `https://waze.com/ul?q=${encodeURIComponent('נחלה 6 כרכור')}&navigate=yes`,
-    // Opens Tuesday 24.11.2026 — the site offers days from then (opensOn) and the calendar opens on it.
-    // Cal.com's own availability for this event must also start on 24.11 (date overrides there).
-    calLink: 'haoptika-hatova/pardes-hana-30min',
+    // Opened Tuesday 24.11.2026 — the site offers days from then (opensOn).
     opensOn: '2026-11-24',
-    hours: [
-      { day: 0, from: '15:00', to: '20:00' },
-      { day: 2, from: '15:30', to: '20:00' },
-      { day: 4, from: '12:00', to: '18:00' },
-    ],
-    phone: '053-279-6290',
-    phoneContact: 'סמדר',
-    whatsapp: '972503054731',
     nearby: ['פרדס חנה', 'כרכור', 'בנימינה', 'גבעת עדה', 'עין שמר', 'חדרה', 'אור עקיבא', 'קיסריה', 'זכרון יעקב', 'תלמי אלעזר', 'כפר גליקסון'],
     region: 'השרון הצפוני',
     webBot: {
@@ -145,18 +134,12 @@ export const ALL_BRANCHES: Branch[] = [
   },
   {
     slug: 'shlomi',
+    portalTenantId: 6,
     name: 'שלומי',
     inName: 'בשלומי',
-    address: 'שלומי סנטר, דרך סנדי אזולאי 107, שלומי',
-    areaNote: 'מרכז מסחרי שלומי סנטר, הגליל המערבי',
+    ...FROM_PORTAL(),
     distanceNote: 'ליד נהריה, מעלות ומצובה',
-    wazeUrl: 'https://www.waze.com/he/live-map/directions/%D7%9E%D7%A8%D7%9B%D7%96-%D7%9E%D7%A1%D7%97%D7%A8%D7%99-%D7%A9%D7%9C%D7%95%D7%9E%D7%99-%D7%A1%D7%A0%D7%98%D7%A8?to=place.w.23003467.230362348.289278',
-    // Online booking is closed until the branch opens. To open it: put back
-    // calLink: 'haoptika-hatova/shlomi-30min' and remove comingSoon below.
-    calLink: '',
-    hours: [],
-    phone: '',
-    whatsapp: '',
+    // Online booking opens when the portal's card gets a booking link; remove comingSoon when it opens.
     nearby: ['שלומי', 'נהריה', 'מעלות-תרשיחא', 'מצובה', 'בצת', 'חניתה', 'אילון', 'גורן', 'כפר ורדים', 'מטה אשר'],
     region: 'הגליל המערבי',
     comingSoon: true,
@@ -199,17 +182,19 @@ const DAY_LETTERS = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
 const DAY_NAMES = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
 export const dayName = (d: number) => DAY_NAMES[d] || '';
 
-/** Hours grouped for display: [{ days: "ד', ה'", hours: "12:00-18:00" }, …] */
+/** Hours grouped for display: [{ days: "ד', ה'", hours: "12:00-18:00" }, …] — a day with two windows: "09:00-13:00, 16:00-19:00" */
 export function hoursRows(b: Branch): { days: string; hours: string }[] {
-  const rows: { days: number[]; hours: string }[] = [];
+  const perDay = new Map<number, string[]>();
   [...b.hours]
-    .sort((a, c) => a.day - c.day)
-    .forEach((h) => {
-      const hours = `${h.from}-${h.to}`;
-      const same = rows.find((r) => r.hours === hours);
-      if (same) same.days.push(h.day);
-      else rows.push({ days: [h.day], hours });
-    });
+    .sort((a, c) => a.day - c.day || a.from.localeCompare(c.from))
+    .forEach((h) => perDay.set(h.day, [...(perDay.get(h.day) || []), `${h.from}-${h.to}`]));
+  const rows: { days: number[]; hours: string }[] = [];
+  perDay.forEach((windows, day) => {
+    const hours = windows.join(', ');
+    const same = rows.find((r) => r.hours === hours);
+    if (same) same.days.push(day);
+    else rows.push({ days: [day], hours });
+  });
   return rows.map((r) => ({
     days: r.days.length === 1 ? `יום ${DAY_LETTERS[r.days[0]]}` : r.days.map((d) => DAY_LETTERS[d]).join(', '),
     hours: r.hours,

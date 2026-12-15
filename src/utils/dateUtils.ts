@@ -61,13 +61,18 @@ export function getUpcomingBookingDays(hours: BranchHours[] = DEFAULT_BRANCH.hou
   const currentHour = now.getHours();
 
   // The branch's clinic days (data/branches.ts); a day counts until an hour before it closes
-  const clinicDays = hours.map((h) => ({
-    dayIndex: h.day,
-    name: dayName(h.day),
-    short: dayName(h.day).replace(/^יום /, ''),
-    hours: `${h.from} - ${h.to}`,
-    startHour: `החל מ-${h.from}`,
-    endHour: Number(h.to.split(':')[0]) - 1,
+  // (a day with several windows — "09:00-13:00, 16:00-19:00" — is one day: first opening to last closing)
+  const byDay = new Map<number, BranchHours[]>();
+  [...hours]
+    .sort((a, b) => a.day - b.day || a.from.localeCompare(b.from))
+    .forEach((h) => byDay.set(h.day, [...(byDay.get(h.day) || []), h]));
+  const clinicDays = [...byDay.entries()].map(([day, windows]) => ({
+    dayIndex: day,
+    name: dayName(day),
+    short: dayName(day).replace(/^יום /, ''),
+    hours: windows.map((w) => `${w.from} - ${w.to}`).join(', '),
+    startHour: `החל מ-${windows[0].from}`,
+    endHour: Math.max(...windows.map((w) => Number(w.to.split(':')[0]))) - 1,
   }));
 
   const results: BookingDayOption[] = [];

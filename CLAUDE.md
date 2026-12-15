@@ -7,3 +7,20 @@ to `main` (and so to production) right away — don't ask first. Working directl
 allowed. If the session has to start on a `claude/...` branch, merge it into `main` and push `main`
 in the same step as the branch push, so no change is ever left unmerged. Don't open a pull request
 unless asked.
+
+## Branch hours / address / phones come from the portal (Haim, 2026-12-15)
+
+One place for a branch's opening hours, address, area note, phones, WhatsApp, Waze and booking link:
+the portal's "כרטיס סניף" (`GET https://portal.smartesek.com/api/public/branch/<portalTenantId>`).
+`src/data/branches.ts` keeps only what the portal doesn't hold (`portalTenantId`, names, nearby, SEO,
+geo, web bot…); `src/data/branchLive.ts` reads the cards and lays them onto the branch objects in place.
+- Browser (`src/main.tsx` + `src/branchStore.ts`): the build's copy (`__PORTAL_BRANCH_CARDS__`) or the
+  last copy in localStorage (whichever the portal saved last) before the first render, then a fresh
+  read; `useBranchDataVersion()` re-renders — put it in the deps of any `useMemo` / effect that reads
+  branch fields.
+- Build (`vite.config.ts`): reads the cards first, so heads / JSON-LD / crawler text / `/about`
+  (`<!--branches-->` in `src/content/about.html`) / `dist/llms.txt` (from `src/content/llms.txt`) carry
+  the real hours; the portal unreachable = the build still succeeds without them (a warning).
+  Locally behind the agent proxy run the build with `NODE_USE_ENV_PROXY=1`.
+- Server (`server.ts` `botBranchLines`): the AI bot's branch lines, 2-minute copy.
+Never type hours / addresses / phones of a branch into a component or text again.

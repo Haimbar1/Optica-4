@@ -86,14 +86,17 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
   const waLink = whatsappLink(branch);
   const waPhone = displayPhone(branchWhatsapp(branch));
   const branchHours = hoursInline(branch);
-  const upcomingDays = useMemo<BookingDayOption[]>(() => getUpcomingBookingDays(branch.hours, branch.opensOn), [branch]);
+  // (the portal's card can arrive after the first render — hoursKey makes the days follow it)
+  const hoursKey = JSON.stringify(branch.hours);
+  const upcomingDays = useMemo<BookingDayOption[]>(() => getUpcomingBookingDays(branch.hours, branch.opensOn), [branch, hoursKey]);
   const [selectedDate, setSelectedDate] = useState<string>(() => getFirstAvailableBookingDate(branch.hours, branch.opensOn));
   const [bookingMode, setBookingMode] = useState<'calendar' | 'callback'>(hasCalendar ? 'calendar' : 'callback');
-  // Another branch picked: its own days, and its calendar (or the callback form when it has none yet)
+  // Another branch picked, or its card came from the portal: its own days, and its calendar (or the
+  // callback form when it has none yet)
   useEffect(() => {
     setSelectedDate(getFirstAvailableBookingDate(branch.hours, branch.opensOn));
     setBookingMode(branch.calLink ? 'calendar' : 'callback');
-  }, [branch.slug]);
+  }, [branch.slug, branch.calLink, hoursKey]);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
@@ -837,7 +840,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                       {/* Optional Notes */}
                       <div>
                         <label className="block text-xs font-bold text-slate-800 mb-1">
-                          הערה / יום מועדף לבדיקה{branch.hours.length ? ` (${branch.hours.map((h) => dayName(h.day).replace(/^יום /, '')).join(', ')})` : ''}
+                          הערה / יום מועדף לבדיקה{branch.hours.length ? ` (${Array.from(new Set<number>(branch.hours.map((h) => h.day))).map((d) => dayName(d).replace(/^יום /, '')).join(', ')})` : ''}
                         </label>
                         <input
                           type="text"
@@ -1260,7 +1263,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                 <div className="space-y-2 text-slate-200 text-sm sm:text-base leading-relaxed">
                   <p className="font-extrabold text-white text-lg flex items-center gap-2">
                     <MapPin className="w-5 h-5 text-red-400 shrink-0" />
-                    <span>מצפה מנחם 86, אמירים. 15 ק"מ מכרמיאל לכיוון צפת.</span>
+                    <span>{branch.address ? `${branch.address}. ` : ''}15 ק"מ מכרמיאל לכיוון צפת.</span>
                   </p>
                   <p className="text-slate-300 text-xs sm:text-sm">
                     החנות ממוקמת באווירה גלילית ירוקה ושלווה, 15 דקות בלבד נסיעה מכרמיאל ו-20 דקות מצפת. חניה חופשית ובחינם ממש בפתח המקום.
@@ -1270,7 +1273,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <a
                     id="waze-navigation-btn"
-                    href={BUSINESS_INFO.wazeUrl}
+                    href={branch.wazeUrl || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black px-6 py-3.5 rounded-2xl shadow-lg hover:shadow-cyan-500/30 transition-all cursor-pointer text-sm sm:text-base"

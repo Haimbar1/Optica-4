@@ -3,20 +3,52 @@ import path from 'path';
 import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 import { framesRouter, siteSecret, branchSecret } from './portal.js';
-import { HIDDEN_BRANCHES, BranchSlug } from './src/data/branches.js';
+import { ALL_BRANCHES, BRANCHES, displayPhone } from './src/data/branches.js';
+import { applyCards, fetchBranchCards, hoursText } from './src/data/branchLive.js';
 
-// The extra branches as the AI bot tells them. A branch in HIDDEN_BRANCHES (src/data/branches.ts)
-// is left out, so the bot doesn't send people to a branch that's off the site.
-const BOT_BRANCH_INFO: Partial<Record<BranchSlug, string>> = {
-  'pardes-hanna':
-    '- סניף פרדס חנה-כרכור (חדש, נפתח ביום שלישי 24.11.2026): נחלה 6, מרכז "שדות" כרכור. שעות: א\' 15:00-20:00, ג\' 15:30-20:00, ה\' 12:00-18:00 (בשישי סגור). טלפון 053-2796290, וואטסאפ 050-305-4731. היומן פתוח לקביעת תורים מיום הפתיחה. עמוד: /pardes-hanna',
-  shlomi: '- סניף שלומי: נפתח בקרוב, בשלומי סנטר (דרך סנדי אזולאי 107, שלומי). עמוד: /shlomi – אפשר להשאיר פרטים ונעדכן בפתיחה.',
-};
-const shownBotBranches = (Object.keys(BOT_BRANCH_INFO) as BranchSlug[]).filter((slug) => !HIDDEN_BRANCHES.includes(slug));
-const BOT_BRANCH_LINES = shownBotBranches.length
-  ? shownBotBranches.map((slug) => `${BOT_BRANCH_INFO[slug]}\n`).join('') +
-    '- אותם מחירים ואותה בדיקה בכל הסניפים; בוחרים את הסניף מעל יומן התורים באתר.\n'
-  : '';
+// The branches as the AI bot tells them — address, hours and phones from the portal's "כרטיס סניף"
+// (src/data/branchLive.ts), read at request time with a 2-minute copy. A branch in HIDDEN_BRANCHES
+// (src/data/branches.ts) is left out, so the bot doesn't send people to a branch that's off the site.
+let branchCardsAt = 0;
+async function freshBranches(): Promise<void> {
+  if (Date.now() - branchCardsAt < 2 * 60 * 1000) return;
+  branchCardsAt = Date.now(); // one read at a time; a failure keeps the last copy
+  try {
+    applyCards(await fetchBranchCards(4000));
+  } catch (e: any) {
+    console.warn('[branches] portal branch cards failed:', e?.message || e);
+  }
+}
+const amirimBranch = () => ALL_BRANCHES.find((b) => b.slug === 'amirim');
+
+/** The prompt's branch lines: the main branch (אמירים) first, then every other shown branch. */
+async function botBranchLines(): Promise<string> {
+  await freshBranches();
+  const main = amirimBranch();
+  const lines: string[] = [];
+  if (main) {
+    if (main.address) lines.push(`- כתובת: ${main.address}`);
+    lines.push(`- שעות פתיחה באמירים: ${hoursText(main) ? `${hoursText(main)} (בשאר הימים סגור)` : 'בתיאום מראש'}`);
+    if (main.wazeUrl) lines.push(`- Waze: ${main.wazeUrl}`);
+  }
+  const others = BRANCHES.filter((b) => b.slug !== 'amirim');
+  for (const b of others) {
+    if (b.comingSoon) {
+      lines.push(`- סניף ${b.name}: נפתח בקרוב${b.address ? `, ב${b.address}` : ''}. עמוד: /${b.slug} – אפשר להשאיר פרטים ונעדכן בפתיחה.`);
+      continue;
+    }
+    const parts = [
+      `- סניף ${b.name}${b.address ? `: ${b.address}` : ''}.`,
+      hoursText(b) ? `שעות: ${hoursText(b)} (בשאר הימים סגור).` : 'שעות: בתיאום מראש.',
+      b.phone ? `טלפון ${b.phone}${b.phoneContact ? ` (${b.phoneContact})` : ''}.` : '',
+      b.whatsapp ? `וואטסאפ ${displayPhone(b.whatsapp)}.` : '',
+      `עמוד: /${b.slug}`,
+    ];
+    lines.push(parts.filter(Boolean).join(' '));
+  }
+  if (others.length) lines.push('- אותם מחירים ואותה בדיקה בכל הסניפים; בוחרים את הסניף מעל יומן התורים באתר.');
+  return lines.map((l) => `${l}\n`).join('');
+}
 
 // Leads from a branch's page go to that branch's own business in the CRM (each branch is its own
 // business there: its calendar, number, bot). Its CRM API key: the Vercel variable named here, or
@@ -341,12 +373,12 @@ app.post('/api/bot/web', async (req, res) => {
   if (apiKey) {
     try {
       const ai = new GoogleGenAI({ apiKey });
+      const branchLines = await botBranchLines();
       const systemInstruction = `אתה נציג השירות והבוט הדיגיטלי של "האופטיקה החברתית" באמירים (מיזם אופטיקה חברתית).
 ענה בתשובה קצרה, אדיבה, תכליתית ובעברית.
 פרטי העסק:
 - שם: האופטיקה החברתית באמירים
-- כתובת: מצפה מנחם 86, אמירים
-${BOT_BRANCH_LINES}- תיאום תורים לבדיקת ראייה: ישירות ביומן התורים באתר (כפתור "יומן תורים דיגיטלי") – אין מתאמת תורים טלפונית.
+${branchLines}- תיאום תורים לבדיקת ראייה: ישירות ביומן התורים באתר (כפתור "יומן תורים דיגיטלי") – אין מתאמת תורים טלפונית.
 - וואטסאפ לפניות ישירות / בירורים: 054-540-4183 (972545404183)
 - מחירי מסגרות ראייה איכותיות כולל עדשות וציפויים: 150 ₪ / 250 ₪ בלבד למרשם רגיל.
 - עדשות מולטיפוקל (מחיר לזוג עדשות בלבד, המסגרת בנפרד): 800 ₪ לעדשות יפניות, 1,200 ₪ לעדשות גרמניות.
@@ -669,13 +701,12 @@ app.post('/api/ai-chat', async (req, res) => {
   if (apiKey) {
     try {
       const ai = new GoogleGenAI({ apiKey });
+      const branchLines = await botBranchLines();
       const systemInstruction = `אתה נציג שירות הלקוחות הדיגיטלי של "האופטיקה החברתית" באמירים (מיזם אופטיקה חברתית).
 ענה תמיד בעברית אדיבה, מקצועית, שירותית וברורה.
 פרטי העסק החשובים:
 - שם העסק: האופטיקה החברתית
-- כתובת: מצפה מנחם 86, אמירים
-${BOT_BRANCH_LINES}- Waze: https://waze.com/ul?ll=32.936389,35.454517&navigate=yes
-- חנות: 055-250-2584 (מענה כללי / ביטולים)
+${branchLines}- חנות: 055-250-2584 (מענה כללי / ביטולים)
 - תיאום תורים לבדיקת ראייה: ישירות ביומן התורים באתר (אין מתאמת תורים טלפונית).
 - וואטסאפ לפניות ישירות / בירורים: 054-540-4183 (972545404183)
 - מחירי מסגרות כולל עדשות וציפויים: 150 ₪ או 250 ₪ בלבד למרשם רגיל!

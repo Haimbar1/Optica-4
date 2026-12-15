@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'; 
+import { useBranchDataVersion } from './branchStore';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { AppointmentSection } from './components/AppointmentSection';
@@ -141,9 +142,10 @@ export default function App() {
     };
   }, []);
 
+  const branchDataVersion = useBranchDataVersion(); // the portal's card: hours in the JSON-LD
   useEffect(() => {
     applyHead(branch, currentPage === 'info' ? detectInfoPage() : null);
-  }, [branch, currentPage]);
+  }, [branch, currentPage, branchDataVersion]);
 
   // The page's URL with every other parameter kept (utm_campaign, utm_source, fbclid ...),
   // so a booking made after moving between pages still says where the visitor came from.

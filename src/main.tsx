@@ -2,9 +2,24 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import {applyStoredBranchCards, refreshBranchCards, useBranchDataVersion} from './branchStore';
+
+// Branch hours / address / phones come from the portal's "כרטיס סניף": the last known copy now,
+// a fresh one right after the first render.
+applyStoredBranchCards();
+
+// Re-renders the whole app when a fresh card brings new branch details (the branch objects are
+// updated in place, so every screen just renders again — no state is lost). Memoized values that
+// read branch fields take useBranchDataVersion() in their deps.
+function Root() {
+  useBranchDataVersion();
+  return <App />;
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
 );
+
+refreshBranchCards();

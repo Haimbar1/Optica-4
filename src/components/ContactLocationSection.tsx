@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { BUSINESS_INFO } from '../data/opticsData';
+import { ALL_BRANCHES, DEFAULT_BRANCH } from '../data/branches';
+import { HoursGrid } from '../branchContext';
 import { bookingPageHref } from '../utils/calParams';
 import { MapPin, Navigation, Phone, Clock, ExternalLink, Glasses, Footprints, Car, DoorOpen, ZoomIn, X } from 'lucide-react';
 
@@ -7,6 +9,8 @@ import arrivalGuideImg from '../assets/images/arrival_guide.webp';
 
 export const ContactLocationSection: React.FC = () => {
   const [showFullGuideModal, setShowFullGuideModal] = useState(false);
+  // The arrival guide is אמירים's; its address / hours / Waze come from the portal's branch card
+  const branch = ALL_BRANCHES.find((b) => b.slug === 'amirim') || DEFAULT_BRANCH;
 
   return (
     <section id="contact" className="py-16 bg-[#F8F9FA] text-[#1A1A1A] relative border-t border-gray-100">
@@ -55,23 +59,20 @@ export const ContactLocationSection: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-2xl sm:text-3xl font-black text-[#0047AB] font-['Rubik'] leading-tight pt-1">
-                  {BUSINESS_INFO.address}
+                  {branch.address || `סניף ${branch.name}`}
                 </p>
-                <p className="text-xs sm:text-sm text-gray-700 font-medium">
-                  מושב אמירים, מועצה אזורית מרום הגליל (גליל עליון)
-                </p>
+                {branch.areaNote && (
+                  <p className="text-xs sm:text-sm text-gray-700 font-medium">
+                    {branch.areaNote}
+                  </p>
+                )}
                 
                 {/* Hours Box inside card */}
                 <div className="pt-2.5 border-t border-[#0047AB]/15 flex items-start gap-2.5 text-xs sm:text-sm font-extrabold text-[#0047AB]">
                   <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="flex flex-col gap-1 text-right">
                     <span className="text-[11px] font-bold text-gray-500 uppercase">שעות פעילות:</span>
-                    <div className="grid grid-cols-[max-content_auto] items-center gap-x-3 gap-y-1">
-                      <span className="font-bold text-gray-800">א':</span>
-                      <span dir="ltr" className="font-black text-[#0047AB] text-left">10:00-15:00</span>
-                      <span className="font-bold text-gray-800">ד', ה':</span>
-                      <span dir="ltr" className="font-black text-[#0047AB] text-left">12:00-18:00</span>
-                    </div>
+                    <HoursGrid branch={branch} className="gap-x-3 gap-y-1" dayClass="font-bold text-gray-800" hoursClass="font-black text-[#0047AB] text-left" />
                   </div>
                 </div>
               </div>
@@ -79,7 +80,7 @@ export const ContactLocationSection: React.FC = () => {
               {/* Navigation Button */}
               <div className="pt-2">
                 <a
-                  href={BUSINESS_INFO.wazeUrl}
+                  href={branch.wazeUrl || '#'}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full bg-[#0047AB] hover:bg-[#003580] text-white font-extrabold text-base py-4 rounded-2xl shadow-md transition-all flex items-center justify-center gap-2.5"
@@ -106,8 +107,8 @@ export const ContactLocationSection: React.FC = () => {
 
                   <div className="bg-[#FBFBFB] p-3 rounded-xl border border-gray-200 flex items-center justify-between">
                     <span className="font-extrabold text-gray-700">חנות (בירורים/ביטולים):</span>
-                    <a href={`tel:${BUSINESS_INFO.phoneZvika}`} className="font-bold text-gray-900 hover:underline">
-                      {BUSINESS_INFO.phoneZvika}
+                    <a href={`tel:${branch.phone || BUSINESS_INFO.phoneZvika}`} className="font-bold text-gray-900 hover:underline">
+                      {branch.phone || BUSINESS_INFO.phoneZvika}
                     </a>
                   </div>
 
@@ -120,7 +121,7 @@ export const ContactLocationSection: React.FC = () => {
 
             <div className="pt-4 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-between">
               <span>הגעה בתיאום מראש בלבד</span>
-              <span>מצפה מנחם 86, אמירים</span>
+              <span>{branch.address}</span>
             </div>
           </div>
 
@@ -212,12 +213,12 @@ export const ContactLocationSection: React.FC = () => {
               </div>
               <div className="space-y-1.5">
                 <span className="text-xs font-bold text-gray-600 block">שעות פעילות וקבלת קהל בחנות (בתיאום מראש):</span>
-                <div className="grid grid-cols-[max-content_auto] items-center gap-x-3 gap-y-1.5 text-base sm:text-lg font-black text-[#0047AB] font-['Rubik']">
-                  <span>א':</span>
-                  <span dir="ltr" className="text-blue-900 bg-white/90 px-2.5 py-0.5 rounded-lg border border-blue-100 shadow-2xs text-left w-fit">10:00-15:00</span>
-                  <span>ד', ה':</span>
-                  <span dir="ltr" className="text-blue-900 bg-white/90 px-2.5 py-0.5 rounded-lg border border-blue-100 shadow-2xs text-left w-fit">12:00-18:00</span>
-                </div>
+                <HoursGrid
+                  branch={branch}
+                  className="gap-x-3 gap-y-1.5 text-base sm:text-lg font-black text-[#0047AB] font-['Rubik']"
+                  dayClass=""
+                  hoursClass="text-blue-900 bg-white/90 px-2.5 py-0.5 rounded-lg border border-blue-100 shadow-2xs text-left w-fit"
+                />
               </div>
             </div>
           </div>
@@ -251,7 +252,7 @@ export const ContactLocationSection: React.FC = () => {
 
             <div className="flex items-center justify-between pt-2">
               <a
-                href={BUSINESS_INFO.wazeUrl}
+                href={branch.wazeUrl || '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-[#0047AB] hover:bg-[#003580] text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-colors flex items-center gap-2"

@@ -4,12 +4,14 @@ import { FAQItem } from '../types';
 import { whatsappLink } from '../data/branches';
 import { faqFor } from '../data/faq';
 import { useBranch } from '../branchContext';
+import { useBranchDataVersion } from '../branchStore';
 
 export const FaqSection: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const branch = useBranch();
-  const items = useMemo(() => faqFor(branch), [branch]);
+  const dataVersion = useBranchDataVersion(); // the portal's card may arrive after the first render
+  const items = useMemo(() => faqFor(branch), [branch, dataVersion]);
 
   const filteredFaqs = useMemo(() => {
     if (!searchQuery.trim()) return items;

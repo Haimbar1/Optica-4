@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import {defineConfig, Plugin} from 'vite';
 import {BRANCHES, Branch, SITE_URL, BRAND_NAME, ALL_BRANCH_NAMES, MULTI_BRANCH, branchJsonLd, hoursRows, branchPhone, displayPhone, branchWhatsapp} from './src/data/branches';
+import {applyCards, fetchBranchCards, fillInfoHtml, llmsBranchesText, PortalCards} from './src/data/branchLive';
 import {faqFor} from './src/data/faq';
 import {INFO_PAGES} from './src/data/infoPages';
 
@@ -73,7 +74,7 @@ function branchPages(): Plugin {
     },
     transformIndexHtml(html) {
       return withHead(html, HOME_TITLE, HOME_DESCRIPTION, `${SITE_URL}/`, BRANCHES.map(branchJsonLd),
-        `${BRAND_NAME} · ${MULTI_BRANCH ? 'סניפים' : 'סניף'} ב${ALL_BRANCH_NAMES} · 055-250-2584`, null);
+        `${BRAND_NAME} · ${MULTI_BRANCH ? 'סניפים' : 'סניף'} ב${ALL_BRANCH_NAMES} · ${branchPhone(BRANCHES[0])}`, null);
     },
     writeBundle() {
       const home = fs
@@ -99,10 +100,15 @@ function branchPages(): Plugin {
           .replace(/(<meta property="og:title" content=")[^"]*(")/, (_m, a, b) => `${a}${esc(p.title)}${b}`)
           .replace(/(<meta property="og:description" content=")[^"]*(")/, (_m, a, b) => `${a}${esc(p.description)}${b}`)
           .replace(/(<meta property="og:url" content=")[^"]*(")/, (_m, a, b) => `${a}${url}${b}`)
-          .replace('<div id="root"></div>', () => `<div id="root"><main class="info-doc">${fs.readFileSync(path.resolve(__dirname, `src/content/${p.id}.html`), 'utf8')}</main></div>`)
+          .replace('<div id="root"></div>', () => `<div id="root"><main class="info-doc">${fillInfoHtml(fs.readFileSync(path.resolve(__dirname, `src/content/${p.id}.html`), 'utf8'))}</main></div>`)
           .replace('</head>', () => `${extraHead}  </head>`);
         fs.writeFileSync(path.join(outDir, `${p.id}.html`), html);
       }
+      // /llms.txt — the branches' part from the portal's cards
+      fs.writeFileSync(
+        path.join(outDir, 'llms.txt'),
+        fs.readFileSync(path.resolve(__dirname, 'src/content/llms.txt'), 'utf8').replace('<!--branches-->', () => llmsBranchesText()),
+      );
       const today = new Date().toISOString().slice(0, 10);
       const urls = ['/', ...BRANCHES.map((b) => `/${b.slug}`), ...INFO_PAGES.map((p) => `/${p.id}`)];
       fs.writeFileSync(
@@ -115,9 +121,31 @@ function branchPages(): Plugin {
   };
 }
 
-export default defineConfig(() => {
+// The branches' hours / address / phones / booking link live in the portal's "כרטיס סניף". The build
+// reads them first, so the heads, JSON-LD and crawler text carry the real hours, and hands the same
+// copy to the app (__PORTAL_BRANCH_CARDS__) for a first visit with nothing in localStorage. The
+// portal unreachable = the build still succeeds, without those details (the app reads them live).
+async function loadBranchCards(): Promise<PortalCards> {
+  try {
+    const cards = await fetchBranchCards(8000);
+    const got = Object.keys(cards);
+    if (got.length) applyCards(cards);
+    console.log(`[branches] portal branch cards: ${got.length ? got.join(', ') : 'none'}`);
+    if (!got.length) console.warn('[branches] ⚠️ could not read the portal\'s branch cards — building without hours / address / phones');
+    return cards;
+  } catch (e) {
+    console.warn('[branches] ⚠️ portal branch cards failed:', (e as Error)?.message || e);
+    return {};
+  }
+}
+
+export default defineConfig(async ({command}) => {
+  const cards = command === 'build' ? await loadBranchCards() : null;
   return {
     plugins: [react(), tailwindcss(), branchPages()],
+    define: {
+      __PORTAL_BRANCH_CARDS__: JSON.stringify(cards),
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
