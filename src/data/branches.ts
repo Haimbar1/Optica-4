@@ -88,7 +88,7 @@ export const BRAND_NAME = 'האופטיקה החברתית';
 // A branch listed here is taken off the whole site: its page, cards, booking picker, structured
 // data and the AI bot's answers. Its details below stay as they are — to bring it back, just
 // delete its slug from this list (or empty the list) and redeploy.
-export const HIDDEN_BRANCHES: BranchSlug[] = ['shlomi'];
+export const HIDDEN_BRANCHES: BranchSlug[] = [];
 
 /** The fields the portal's card fills (branchLive.ts) — empty until it is read. */
 const FROM_PORTAL = () => ({ address: '', areaNote: '', wazeUrl: '', calLink: '', hours: [] as BranchHours[], phone: '', phoneContact: '', whatsapp: '' });
@@ -139,13 +139,13 @@ export const ALL_BRANCHES: Branch[] = [
     inName: 'בשלומי',
     ...FROM_PORTAL(),
     distanceNote: 'ליד נהריה, מעלות ומצובה',
-    // Online booking opens when the portal's card gets a booking link; remove comingSoon when it opens.
+    // Open since 15.12.2026, run by אמירים' team (same phones / booking contact)
+    bookingContact: { name: 'חנה', phone: '054-913-1704' },
     nearby: ['שלומי', 'נהריה', 'מעלות-תרשיחא', 'מצובה', 'בצת', 'חניתה', 'אילון', 'גורן', 'כפר ורדים', 'מטה אשר'],
     region: 'הגליל המערבי',
-    comingSoon: true,
-    seoTitle: 'האופטיקה החברתית שלומי – נפתח בקרוב | בדיקת ראייה ומשקפיים ב-150 ₪ ליד נהריה',
+    seoTitle: 'האופטיקה החברתית שלומי | בדיקת ראייה ומשקפיים ב-150 ₪ ליד נהריה',
     seoDescription:
-      'סניף חדש של האופטיקה החברתית נפתח בקרוב בשלומי סנטר: בדיקת ראייה חינם ע"י אופטומטריסט מוסמך, משקפי ראייה מלאים ב-150 ₪ ועדשות מולטיפוקל מ-800 ₪. ליד נהריה ומעלות. קביעת תור ביומן.',
+      'סניף חדש של האופטיקה החברתית בשלומי סנטר: בדיקת ראייה חינם ע"י אופטומטריסט מוסמך, משקפי ראייה מלאים ב-150 ₪ ועדשות מולטיפוקל מ-800 ₪. ליד נהריה ומעלות. קביעת תור ביומן.',
   },
 ];
 
