@@ -135,11 +135,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onOp
             <p className="text-slate-300">
               תורים לבדיקת ראייה: <a href={bookingPageHref()} className="text-[#60A5FA] font-bold hover:underline">קביעה ישר ביומן ←</a>
             </p>
-            {contact.botPhone && (
-              <p className="text-slate-300">
-                קביעה או שינוי תור (נועה – מענה אוטומטי): <a href={telHref(contact.botPhone)} dir="ltr" className="text-[#60A5FA] font-bold hover:underline">{contact.botPhone}</a>
-              </p>
-            )}
             {contact.phones.length ? (
               contact.phones.map((p) => (
                 <p key={p.number + p.label} className="text-slate-300">

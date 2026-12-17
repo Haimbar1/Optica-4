@@ -123,15 +123,6 @@ export const AppointmentSection: React.FC<AppointmentSectionProps> = ({ onOpenBo
                   <span>לקביעת תור ישר ביומן</span>
                 </button>
 
-                {branch.botPhone && (
-                  <a
-                    href={telHref(branch.botPhone)}
-                    className="flex items-center justify-center gap-2 bg-white hover:bg-gray-100 p-2.5 rounded-xl border border-gray-200 font-bold text-gray-800 transition-colors cursor-pointer"
-                  >
-                    <Phone className="w-4 h-4 text-[#0047AB]" />
-                    <span>נועה – קביעה או שינוי תור בטלפון (<span dir="ltr">{branch.botPhone}</span>)</span>
-                  </a>
-                )}
 
                 <a
                   href={waLink}

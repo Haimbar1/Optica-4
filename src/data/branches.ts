@@ -53,8 +53,6 @@ export interface Branch {
   phones: BranchPhone[];
   /** WhatsApp, international digits "9725…" */
   whatsapp: string;
-  /** Phone answered by the booking bot (Noa) — books or changes appointments. Empty = none */
-  botPhone?: string;
   /** Towns the branch serves — written on its page so a search from them finds it */
   nearby: string[];
   /** Region for Google: "גליל עליון" */
@@ -108,7 +106,6 @@ export const ALL_BRANCHES: Branch[] = [
     ...FROM_PORTAL(),
     distanceNote: "15 דק' מכרמיאל, 20 דק' מצפת",
     geo: { lat: 32.936389, lng: 35.454517 },
-    botPhone: '04-376-3118',
     nearby: ['כרמיאל', 'צפת', 'ראש פינה', 'חצור הגלילית', 'מירון', 'ספסופה', 'כפר שמאי', 'פקיעין', 'מגדל תפן', 'מרום הגליל'],
     region: 'גליל עליון',
     seoTitle: 'האופטיקה החברתית אמירים | בדיקת ראייה ומשקפיים ב-150 ₪ ליד כרמיאל וצפת',

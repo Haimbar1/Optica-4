@@ -54,7 +54,7 @@ export const BranchesSection: React.FC<BranchesSectionProps> = ({ onOpenBranch, 
                   <h3 className="text-2xl font-black text-gray-900 font-['Rubik'] leading-tight">סניף {b.name}</h3>
                 </div>
 
-                <div className="space-y-2.5 text-sm text-gray-700 flex-1">
+                <div className="space-y-2.5 text-sm text-gray-700 flex-1 flex flex-col">
                   <div className="flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                     <span className="block font-extrabold text-gray-900">{b.address || 'הכתובת המדויקת תפורסם בקרוב'}</span>
@@ -63,7 +63,8 @@ export const BranchesSection: React.FC<BranchesSectionProps> = ({ onOpenBranch, 
                     <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <HoursGrid branch={b} dayClass="font-bold text-gray-800" hoursClass="font-black text-[#0047AB] text-left" />
                   </div>
-                  <BranchContacts branch={b} className="pt-1" />
+                  {/* WhatsApp pinned to the bottom: the same height in every card, however many phones */}
+                  <BranchContacts branch={b} className="pt-1" whatsappLast />
                 </div>
 
                 <div className="flex flex-col gap-2">
