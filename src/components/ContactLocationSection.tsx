@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BUSINESS_INFO } from '../data/opticsData';
-import { ALL_BRANCHES, DEFAULT_BRANCH } from '../data/branches';
+import { ALL_BRANCHES, DEFAULT_BRANCH, telHref } from '../data/branches';
 import { HoursGrid } from '../branchContext';
 import { bookingPageHref } from '../utils/calParams';
 import { MapPin, Navigation, Phone, Clock, ExternalLink, Glasses, Footprints, Car, DoorOpen, ZoomIn, X } from 'lucide-react';
@@ -105,16 +105,15 @@ export const ContactLocationSection: React.FC = () => {
                     </a>
                   </div>
 
-                  <div className="bg-[#FBFBFB] p-3 rounded-xl border border-gray-200 flex items-center justify-between">
-                    <span className="font-extrabold text-gray-700">חנות (בירורים/ביטולים):</span>
-                    <a href={`tel:${branch.phone || BUSINESS_INFO.phoneZvika}`} className="font-bold text-gray-900 hover:underline">
-                      {branch.phone || BUSINESS_INFO.phoneZvika}
-                    </a>
-                  </div>
-
-                  <div className="bg-gray-50 p-2.5 rounded-xl border border-gray-200 text-[11px] text-gray-600 text-center font-bold">
-                    טלפונים נוספים בחנות: 054-540-4183 | 053-534-6643 | 055-250-2584
-                  </div>
+                  {/* the portal's phones, each with the title typed there */}
+                  {(branch.phones.length ? branch.phones : [{ label: 'טלפון', number: BUSINESS_INFO.phoneZvika }]).map((p) => (
+                    <div key={p.number + p.label} className="bg-[#FBFBFB] p-3 rounded-xl border border-gray-200 flex items-center justify-between">
+                      <span className="font-extrabold text-gray-700">{p.label}:</span>
+                      <a href={telHref(p.number)} dir="ltr" className="font-bold text-gray-900 hover:underline">
+                        {p.number}
+                      </a>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

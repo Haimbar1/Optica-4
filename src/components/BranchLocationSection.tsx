@@ -70,14 +70,16 @@ export const BranchLocationSection: React.FC<BranchLocationSectionProps> = ({ br
                 </a>
               )}
               <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <a
-                  href={`tel:${branchPhone(branch)}`}
-                  className="bg-[#FBFBFB] hover:bg-gray-100 p-3 rounded-xl border border-gray-200 font-bold text-gray-800 flex items-center justify-center gap-1.5"
-                >
-                  <Phone className="w-4 h-4 text-gray-600" />
-                  <span dir="ltr">{branchPhone(branch)}</span>
-                  {branch.phoneContact && <span className="text-gray-500">({branch.phoneContact})</span>}
-                </a>
+                {(branch.phones.length ? branch.phones : [{ label: 'טלפון', number: branchPhone(branch) }]).map((p) => (
+                  <a
+                    key={p.number + p.label}
+                    href={telHref(p.number)}
+                    className="bg-[#FBFBFB] hover:bg-gray-100 p-3 rounded-xl border border-gray-200 font-bold text-gray-800 flex flex-col items-center justify-center gap-0.5 text-center"
+                  >
+                    <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 text-[#0047AB]" /><span dir="ltr">{p.number}</span></span>
+                    <span className="text-[10px] text-gray-500">{p.label}</span>
+                  </a>
+                ))}
                 <a
                   href={whatsappLink(branch)}
                   target="_blank"
@@ -88,7 +90,7 @@ export const BranchLocationSection: React.FC<BranchLocationSectionProps> = ({ br
                   <span>וואטסאפ <span dir="ltr">{displayPhone(branchWhatsapp(branch))}</span></span>
                 </a>
               </div>
-              {(branch.botPhone || branch.bookingContact) && (
+              {branch.botPhone && (
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   {branch.botPhone && (
                     <a
@@ -97,15 +99,6 @@ export const BranchLocationSection: React.FC<BranchLocationSectionProps> = ({ br
                     >
                       <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 text-[#0047AB]" /><span dir="ltr">{branch.botPhone}</span></span>
                       <span className="text-[10px] text-gray-500">נועה – קביעה/שינוי תור</span>
-                    </a>
-                  )}
-                  {branch.bookingContact && (
-                    <a
-                      href={telHref(branch.bookingContact.phone)}
-                      className="bg-[#FBFBFB] hover:bg-gray-100 p-3 rounded-xl border border-gray-200 font-bold text-gray-800 flex flex-col items-center justify-center gap-0.5 text-center"
-                    >
-                      <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 text-[#0047AB]" /><span dir="ltr">{branch.bookingContact.phone}</span></span>
-                      <span className="text-[10px] text-gray-500">קביעת תור – {branch.bookingContact.name}</span>
                     </a>
                   )}
                 </div>

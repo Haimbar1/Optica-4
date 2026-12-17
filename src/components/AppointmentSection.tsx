@@ -133,16 +133,6 @@ export const AppointmentSection: React.FC<AppointmentSectionProps> = ({ onOpenBo
                   </a>
                 )}
 
-                {branch.bookingContact && (
-                  <a
-                    href={telHref(branch.bookingContact.phone)}
-                    className="flex items-center justify-center gap-2 bg-white hover:bg-gray-100 p-2.5 rounded-xl border border-gray-200 font-bold text-gray-800 transition-colors cursor-pointer"
-                  >
-                    <Phone className="w-4 h-4 text-[#0047AB]" />
-                    <span>קביעת תור עם {branch.bookingContact.name} (<span dir="ltr">{branch.bookingContact.phone}</span>)</span>
-                  </a>
-                )}
-
                 <a
                   href={waLink}
                   target="_blank"
@@ -162,20 +152,23 @@ export const AppointmentSection: React.FC<AppointmentSectionProps> = ({ onOpenBo
                   ח
                 </div>
                 <div>
-                  <h5 className="font-extrabold text-base text-gray-900">חנות</h5>
+                  <h5 className="font-extrabold text-base text-gray-900">טלפונים</h5>
                   <p className="text-xs text-gray-600 font-bold">פניות כלליות ועדכוני תור</p>
                 </div>
               </div>
 
               <div className="pt-2 flex flex-col gap-2 text-xs">
-                <a
-                  href={`tel:${phone}`}
-                  className="flex items-center gap-2 bg-white hover:bg-gray-100 p-2.5 rounded-xl border border-gray-200 font-bold text-gray-800 transition-colors cursor-pointer"
-                >
-                  <Phone className="w-4 h-4 text-gray-600" />
-                  <span dir="ltr">{phone}</span>
-                  {branch.phoneContact && <span className="text-gray-500">({branch.phoneContact})</span>}
-                </a>
+                {(branch.phones.length ? branch.phones : [{ label: 'טלפון', number: phone }]).map((p) => (
+                  <a
+                    key={p.number + p.label}
+                    href={telHref(p.number)}
+                    className="flex items-center gap-2 bg-white hover:bg-gray-100 p-2.5 rounded-xl border border-gray-200 font-bold text-gray-800 transition-colors cursor-pointer"
+                  >
+                    <Phone className="w-4 h-4 text-gray-600" />
+                    <span className="text-gray-500">{p.label}</span>
+                    <span dir="ltr">{p.number}</span>
+                  </a>
+                ))}
 
                 <a
                   href={waLink}

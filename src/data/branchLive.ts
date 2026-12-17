@@ -9,7 +9,7 @@
 // - the server (server.ts): the AI bot's branch lines, read at request time.
 // Keep it free of React and browser-only code at import time.
 
-import { ALL_BRANCHES, Branch, BranchHours, BRANCHES, SITE_URL, displayPhone, hoursRows, branchPath, telHref } from './branches.js';
+import { ALL_BRANCHES, Branch, BranchHours, BranchPhone, BRANCHES, SITE_URL, displayPhone, hoursRows, branchPath, telHref } from './branches.js';
 
 export const PORTAL_BRANCH_URL = 'https://portal.smartesek.com/api/public/branch/';
 
@@ -27,6 +27,8 @@ export interface PortalBranchCard {
   areaNote?: string;
   phone?: string;
   phoneContact?: string;
+  /** The branch's phones in order, each { label: the whole title, number }; the first = `phone` */
+  phones?: { label?: string; number?: string }[];
   whatsapp?: string;
   wazeUrl?: string;
   bookingLink?: string;
@@ -63,13 +65,22 @@ export function calLinkFrom(link: string | undefined): string {
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
+/** The card's phones; a card from before the list (one phone + "who answers") → that one phone. */
+export function phonesFromCard(card: PortalBranchCard): BranchPhone[] {
+  if (Array.isArray(card.phones))
+    return card.phones.map((p) => ({ label: str(p?.label), number: str(p?.number) })).filter((p) => p.number);
+  const phone = str(card.phone);
+  const who = str(card.phoneContact);
+  return phone ? [{ label: who ? `חנות – ${who}` : 'חנות', number: phone }] : [];
+}
+
 /** Lay one card onto a branch (in place, so every module that holds the branch sees it). */
 export function applyCard(b: Branch, card: PortalBranchCard): void {
   b.hours = hoursFromCard(card.hours);
   b.address = str(card.address);
   b.areaNote = str(card.areaNote);
-  b.phone = str(card.phone);
-  b.phoneContact = str(card.phoneContact);
+  b.phones = phonesFromCard(card);
+  b.phone = b.phones[0]?.number || '';
   b.whatsapp = str(card.whatsapp).replace(/\D/g, '');
   b.wazeUrl = str(card.wazeUrl);
   b.calLink = calLinkFrom(card.bookingLink);
@@ -138,7 +149,7 @@ export function aboutBranchesHtml(list: Branch[] = BRANCHES): string {
       const hours = hoursText(b);
       const items = [
         `<li>שעות פתיחה: ${hours ? esc(hours) : 'בתיאום מראש – השעות מתפרסמות בעמוד הסניף'}</li>`,
-        b.phone ? `<li>טלפון: <a href="${telHref(b.phone)}">${esc(b.phone)}</a></li>` : '',
+        ...b.phones.map((p) => `<li>${esc(p.label || 'טלפון')}: <a href="${telHref(p.number)}">${esc(p.number)}</a></li>`),
         b.whatsapp ? `<li>וואטסאפ: <a href="https://wa.me/${b.whatsapp}">${esc(displayPhone(b.whatsapp))}</a></li>` : '',
         `<li>${b.wazeUrl ? `<a href="${esc(b.wazeUrl)}">ניווט ב-Waze</a> · ` : ''}<a href="${branchPath(b)}">עמוד הסניף</a> · <a href="${branchPath(b)}?page=campaign">קביעת תור ${esc(b.inName)}</a></li>`,
         b.nearby.length ? `<li>מגיעים אלינו מ: ${esc(b.nearby.join(', '))}</li>` : '',
@@ -157,7 +168,7 @@ export function llmsBranchesText(list: Branch[] = BRANCHES): string {
       [
         `### ${b.name}`,
         b.address ? `- כתובת: ${b.address}` : '',
-        b.phone ? `- טלפון: ${b.phone}` : '',
+        ...b.phones.map((p) => `- ${p.label || 'טלפון'}: ${p.number}`),
         `- שעות פעילות: ${hoursText(b) || 'בתיאום מראש'}`,
         `- עמוד הסניף: ${SITE_URL}${branchPath(b)}`,
         b.nearby.length ? `- אזורי שירות: ${b.nearby.join(', ')}` : '',

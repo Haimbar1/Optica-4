@@ -40,7 +40,7 @@ async function botBranchLines(): Promise<string> {
     const parts = [
       `- סניף ${b.name}${b.address ? `: ${b.address}` : ''}.`,
       hoursText(b) ? `שעות: ${hoursText(b)} (בשאר הימים סגור).` : 'שעות: בתיאום מראש.',
-      b.phone ? `טלפון ${b.phone}${b.phoneContact ? ` (${b.phoneContact})` : ''}.` : '',
+      b.phones.length ? `טלפונים: ${b.phones.map((p) => `${p.label} ${p.number}`).join(', ')}.` : '',
       b.whatsapp ? `וואטסאפ ${displayPhone(b.whatsapp)}.` : '',
       `עמוד: /${b.slug}`,
     ];

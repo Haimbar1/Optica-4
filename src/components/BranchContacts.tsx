@@ -16,9 +16,10 @@ interface ContactItem {
 export function branchContactItems(b: Branch): ContactItem[] {
   const items: ContactItem[] = [];
   if (b.botPhone) items.push({ key: 'bot', label: 'נועה – קביעה/שינוי תור', number: b.botPhone, href: telHref(b.botPhone), icon: Bot });
-  if (b.bookingContact)
-    items.push({ key: 'booking', label: `קביעת תור – ${b.bookingContact.name}`, number: b.bookingContact.phone, href: telHref(b.bookingContact.phone), icon: Phone });
-  if (b.phone) items.push({ key: 'store', label: b.phoneContact ? `חנות – ${b.phoneContact}` : 'חנות', number: b.phone, href: telHref(b.phone), icon: Store });
+  // the portal's phones, in its order, each with the title typed there
+  b.phones.forEach((p, i) =>
+    items.push({ key: `phone${i}`, label: p.label || 'טלפון', number: p.number, href: telHref(p.number), icon: p.label.startsWith('חנות') ? Store : Phone }),
+  );
   if (b.whatsapp)
     items.push({ key: 'wa', label: 'וואטסאפ', number: displayPhone(b.whatsapp), href: whatsappLink(b), external: true, icon: MessageCircle, whatsapp: true });
   return items;

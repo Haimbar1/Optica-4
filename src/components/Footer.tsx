@@ -140,14 +140,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onOp
                 קביעה או שינוי תור (נועה – מענה אוטומטי): <a href={telHref(contact.botPhone)} dir="ltr" className="text-[#60A5FA] font-bold hover:underline">{contact.botPhone}</a>
               </p>
             )}
-            {contact.bookingContact && (
+            {contact.phones.length ? (
+              contact.phones.map((p) => (
+                <p key={p.number + p.label} className="text-slate-300">
+                  {p.label || 'טלפון'}: <a href={telHref(p.number)} dir="ltr" className="text-[#60A5FA] font-bold hover:underline">{p.number}</a>
+                </p>
+              ))
+            ) : (
               <p className="text-slate-300">
-                קביעת תור ({contact.bookingContact.name}): <a href={telHref(contact.bookingContact.phone)} dir="ltr" className="text-[#60A5FA] font-bold hover:underline">{contact.bookingContact.phone}</a>
+                טלפון: <a href={`tel:${phone}`} dir="ltr" className="text-[#60A5FA] font-bold hover:underline">{phone}</a>
               </p>
             )}
-            <p className="text-slate-300">
-              פניות כלליות וביטולים (חנות{branch?.phoneContact ? ` – ${branch.phoneContact}` : ''}): <a href={`tel:${phone}`} dir="ltr" className="text-[#60A5FA] font-bold hover:underline">{phone}</a>
-            </p>
             <p className="text-slate-300">
               וואטסאפ: <a href={whatsappLink(branch)} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-[#4ADE80] font-bold hover:underline">{displayPhone(branchWhatsapp(branch))}</a>
             </p>

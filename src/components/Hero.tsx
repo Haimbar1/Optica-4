@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, Navigation, Glasses, CheckCircle2, MapPin, Clock, Camera, Eye, Sparkles } from 'lucide-react';
-import { BRANCHES, ALL_BRANCH_NAMES, branchPath, branchPhone } from '../data/branches';
+import { BRANCHES, ALL_BRANCH_NAMES, branchPath, branchPhone, branchPhoneLabel } from '../data/branches';
 import { useBranch, HoursGrid } from '../branchContext';
 import { BranchContacts } from './BranchContacts';
 import campaignAdImg from '../assets/images/campaign_ad_square.jpg';
@@ -239,7 +239,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onOpenContact, onNavi
               <span className="leading-snug">
                 <span className="block font-bold">אופטומטריסט מוסמך • אחריות וכיוונון</span>
                 <span className="block text-white/70">
-                  חנות: <a href={`tel:${branchPhone(branch)}`} dir="ltr" className="text-amber-300 font-black hover:underline">{branchPhone(branch)}</a>
+                  {branchPhoneLabel(branch)}: <a href={`tel:${branchPhone(branch)}`} dir="ltr" className="text-amber-300 font-black hover:underline">{branchPhone(branch)}</a>
                 </span>
               </span>
             </div>

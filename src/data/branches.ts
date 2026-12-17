@@ -19,6 +19,12 @@ export interface BranchHours {
   to: string;
 }
 
+/** One of a branch's phones, as typed in the portal: label = the whole title shown above the number */
+export interface BranchPhone {
+  label: string;
+  number: string;
+}
+
 export interface Branch {
   slug: BranchSlug;
   /** The branch's business in the portal — its "כרטיס סניף" holds the hours / address / phones */
@@ -40,16 +46,15 @@ export interface Branch {
   calLink: string;
   /** Opening hours — from the portal's card */
   hours: BranchHours[];
-  /** The store's phone, "055-250-2584" */
+  /** The main phone, "055-250-2584" — the first of `phones` (Google, "call us") */
   phone: string;
-  /** Who answers the store phone: "סמדר" — shown next to it */
-  phoneContact?: string;
+  /** The branch's phones from the portal's card, in its order: each with the title typed there
+   *  ("קביעת תור – חנה", "חנות – סמדר"), shown exactly as written */
+  phones: BranchPhone[];
   /** WhatsApp, international digits "9725…" */
   whatsapp: string;
   /** Phone answered by the booking bot (Noa) — books or changes appointments. Empty = none */
   botPhone?: string;
-  /** A person who books appointments by phone */
-  bookingContact?: { name: string; phone: string };
   /** Towns the branch serves — written on its page so a search from them finds it */
   nearby: string[];
   /** Region for Google: "גליל עליון" */
@@ -91,7 +96,7 @@ export const BRAND_NAME = 'האופטיקה החברתית';
 export const HIDDEN_BRANCHES: BranchSlug[] = [];
 
 /** The fields the portal's card fills (branchLive.ts) — empty until it is read. */
-const FROM_PORTAL = () => ({ address: '', areaNote: '', wazeUrl: '', calLink: '', hours: [] as BranchHours[], phone: '', phoneContact: '', whatsapp: '' });
+const FROM_PORTAL = () => ({ address: '', areaNote: '', wazeUrl: '', calLink: '', hours: [] as BranchHours[], phone: '', phones: [] as BranchPhone[], whatsapp: '' });
 
 /** Every branch, shown or hidden. The site reads BRANCHES (only the shown ones). */
 export const ALL_BRANCHES: Branch[] = [
@@ -104,7 +109,6 @@ export const ALL_BRANCHES: Branch[] = [
     distanceNote: "15 דק' מכרמיאל, 20 דק' מצפת",
     geo: { lat: 32.936389, lng: 35.454517 },
     botPhone: '04-376-3118',
-    bookingContact: { name: 'חנה', phone: '054-913-1704' },
     nearby: ['כרמיאל', 'צפת', 'ראש פינה', 'חצור הגלילית', 'מירון', 'ספסופה', 'כפר שמאי', 'פקיעין', 'מגדל תפן', 'מרום הגליל'],
     region: 'גליל עליון',
     seoTitle: 'האופטיקה החברתית אמירים | בדיקת ראייה ומשקפיים ב-150 ₪ ליד כרמיאל וצפת',
@@ -139,8 +143,7 @@ export const ALL_BRANCHES: Branch[] = [
     inName: 'בשלומי',
     ...FROM_PORTAL(),
     distanceNote: 'ליד נהריה, מעלות ומצובה',
-    // Open since 15.12.2026, run by אמירים' team (same phones / booking contact)
-    bookingContact: { name: 'חנה', phone: '054-913-1704' },
+    // Open since 15.12.2026, run by אמירים' team
     nearby: ['שלומי', 'נהריה', 'מעלות-תרשיחא', 'מצובה', 'בצת', 'חניתה', 'אילון', 'גורן', 'כפר ורדים', 'מטה אשר'],
     region: 'הגליל המערבי',
     seoTitle: 'האופטיקה החברתית שלומי | בדיקת ראייה ומשקפיים ב-150 ₪ ליד נהריה',
@@ -206,6 +209,8 @@ export const webBotFor = (b: Branch | null): WebBot => (b && b.webBot) || DEFAUL
 
 export const branchWhatsapp = (b: Branch | null) => (b && b.whatsapp) || MAIN_WHATSAPP;
 export const branchPhone = (b: Branch | null) => (b && b.phone) || MAIN_PHONE;
+/** The title of the main phone ("חנות – חנה"), as typed in the portal */
+export const branchPhoneLabel = (b: Branch | null) => (b && b.phones[0]?.label) || 'טלפון';
 
 /** "tel:0549131704" */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;

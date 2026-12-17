@@ -24,3 +24,6 @@ geo, web bot…); `src/data/branchLive.ts` reads the cards and lays them onto th
   Locally behind the agent proxy run the build with `NODE_USE_ENV_PROXY=1`.
 - Server (`server.ts` `botBranchLines`): the AI bot's branch lines, 2-minute copy.
 Never type hours / addresses / phones of a branch into a component or text again.
+- Phones (Haim, 2026-12-17): the card's `phones` list — each `{ label, number }`, the label written whole in
+  the portal ("קביעת תור – חנה", "חנות – סמדר") and shown exactly as written, in its order; the first = the
+  main phone (`branch.phone`). Don't add words like "חנות" / "קביעת תור" in front of a number in code.
