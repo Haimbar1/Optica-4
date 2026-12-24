@@ -3,6 +3,10 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import {applyStoredBranchCards, refreshBranchCards, useBranchDataVersion} from './branchStore';
+import { startFloatingClose } from './floatingClose';
+
+// a popup's X stays in reach when the popup is scrolled
+startFloatingClose();
 
 // Branch hours / address / phones come from the portal's "כרטיס סניף": the last known copy now,
 // a fresh one right after the first render.
