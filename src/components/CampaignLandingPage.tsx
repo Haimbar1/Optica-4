@@ -36,7 +36,7 @@ import {
   formatIsraeliPhone,
 } from '../utils/phoneValidation';
 import { getCalUrlParams, withCalUrlParams } from '../utils/calParams';
-import { metaIds, metaSourceName, openWhatsapp, trackStep } from '../utils/visitSource';
+import { metaAd, metaIds, metaSourceName, openWhatsapp, trackStep } from '../utils/visitSource';
 import { BranchContacts } from './BranchContacts';
 import { BRANCHES, MULTI_BRANCH, DEFAULT_BRANCH, BranchSlug, dayName, whatsappLink, branchPhone, displayPhone, branchWhatsapp } from '../data/branches';
 import { useBranch, hoursInline, HoursGrid } from '../branchContext';
@@ -220,7 +220,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
     const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     // From Facebook / Instagram = said so, whatever the ad's link carried (see visitSource.ts)
     const utmSource = metaSourceName() || urlParams.get('utm_source') || urlParams.get('source') || 'אתר';
-    const utmCampaign = urlParams.get('utm_campaign') || urlParams.get('campaign') || urlParams.get('campiagn') || 'קמפיין משקפיים 150 ומולטיפוקל';
+    const utmCampaign = urlParams.get('utm_campaign') || urlParams.get('campaign') || urlParams.get('campiagn') || metaAd().campaign || 'קמפיין משקפיים 150 ומולטיפוקל';
 
     // 2. Build CRM Lead Payload matching SmartEsek specifications with clean Israeli phone
     const customerName = leadName.trim() || 'לקוח מדף נחיתה';
@@ -237,6 +237,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
       // The server sends it to this branch's business in the CRM
       branch: branch.slug,
       ...metaIds(),
+      ...(metaAd().adId ? { adId: metaAd().adId } : {}),
       // The CRM links the lead to the customer who owns this code (חבר מביא חבר)
       ...(couponCode ? { couponCode } : {}),
     };

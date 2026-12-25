@@ -490,7 +490,7 @@ async function exportLeadToSmartEsek(lead: {
   message?: string;
   couponCode?: string; // חבר מביא חבר — the CRM links the lead to the code's owner
   branch?: string; // 'pardes-hanna' / 'shlomi' — the branch whose page the lead came from
-  metaIds?: Record<string, string>; // Facebook's click / browser ids (fbclid, fbc, fbp) — for the CRM's Conversions API
+  metaIds?: Record<string, string>; // Facebook's click / browser ids (fbclid, fbc, fbp), and the ad's number (adId) — for the CRM's Conversions API
 }) {
   // מפתח ה-API של העסק ב-CRM (X-Tenant-Key) – רק הוא מזהה את העסק ב-/api/leads.
   // Vercel קודם, ואם אין שם – מ"מזהים וחיבורים" בפורטל (אתר). סניף – המפתח של העסק שלו.
@@ -621,7 +621,7 @@ app.post('/api/crm/lead', async (req, res) => {
   }
 
   const metaIds: Record<string, string> = {};
-  for (const k of ['fbclid', 'fbc', 'fbp']) {
+  for (const k of ['fbclid', 'fbc', 'fbp', 'adId']) {
     if (typeof req.body[k] === 'string' && req.body[k]) metaIds[k] = req.body[k].slice(0, 500);
   }
   const result = await exportLeadToSmartEsek({

@@ -8,7 +8,9 @@
 import { branchBySlug, whatsappLink, type Branch } from '../data/branches';
 
 export type MetaPlatform = 'facebook' | 'instagram';
-interface Stored { platform: MetaPlatform; fbclid?: string; at: number }
+/** Which ad, when its link says so: utm_campaign / utm_id, and Meta's numbers in utm_content (ad) / utm_term (ad set) */
+export interface MetaAd { campaign?: string; adId?: string; adsetId?: string }
+interface Stored { platform: MetaPlatform; fbclid?: string; ad?: MetaAd; at: number }
 
 const KEY = 'optica_meta_visit';
 const KEEP_MS = 28 * 86400_000;
@@ -18,6 +20,17 @@ const FACEBOOK = /facebook|^(fb|meta)$|^(fb|meta)[ _-]/i;
 const OUR_OWN = /^wa|whats|bot|sms|chatgpt|google/i;
 
 const hostOf = (url: string) => { try { return new URL(url).hostname; } catch { return ''; } };
+
+export function adFromLink(search: string): MetaAd | undefined {
+  const params = new URLSearchParams(search);
+  const get = (k: string) => (params.get(k) || '').trim().slice(0, 200);
+  const id = (k: string) => (/^\d{10,25}$/.test(get(k)) ? get(k) : '');
+  const campaign = get('utm_campaign') || get('campaign') || id('utm_id');
+  const adId = id('utm_content');
+  const adsetId = id('utm_term');
+  if (!campaign && !adId) return undefined;
+  return { ...(campaign ? { campaign } : {}), ...(adId ? { adId } : {}), ...(adsetId ? { adsetId } : {}) };
+}
 
 /** What this page load says: a platform, null = clearly from elsewhere, undefined = says nothing. */
 export function detectMeta(search: string, referrer: string, userAgent: string): Omit<Stored, 'at'> | null | undefined {
@@ -44,7 +57,7 @@ export function metaVisit(): Stored | null {
     if (raw && (raw.platform === 'facebook' || raw.platform === 'instagram') && Date.now() - raw.at < KEEP_MS) kept = raw;
   } catch { /* private mode */ }
   const now = detectMeta(window.location.search, document.referrer, navigator.userAgent);
-  current = now === undefined ? kept : now && { ...now, fbclid: now.fbclid || kept?.fbclid, at: Date.now() };
+  current = now === undefined ? kept : now && { ...now, fbclid: now.fbclid || kept?.fbclid, ad: adFromLink(window.location.search) || kept?.ad, at: Date.now() };
   try {
     if (current) localStorage.setItem(KEY, JSON.stringify(current));
     else localStorage.removeItem(KEY);
@@ -71,12 +84,16 @@ export function metaIds(): Record<string, string> {
   return { ...(v.fbclid ? { fbclid: v.fbclid } : {}), ...(fbc ? { fbc } : {}), ...(fbp ? { fbp } : {}) };
 }
 
+/** The ad that brought the visitor, also after the link's parameters are gone from the address */
+export const metaAd = (): MetaAd => metaVisit()?.ad || {};
+
 /** The same for a Cal.com booking: `metadata[...]` parameters come back in its booking webhook */
 export function metaCalParams(): Record<string, string> {
   const v = metaVisit();
   if (!v) return {};
   const out: Record<string, string> = { 'metadata[from]': v.platform };
   Object.entries(metaIds()).forEach(([k, value]) => { out[`metadata[${k}]`] = value; });
+  Object.entries(metaAd()).forEach(([k, value]) => { if (value) out[`metadata[${k}]`] = value; });
   return out;
 }
 
