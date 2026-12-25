@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
-import { framesRouter, siteSecret, branchSecret } from './portal.js';
+import { framesRouter, siteSecret, branchSecret, crmSiteHeaders } from './portal.js';
 import { ALL_BRANCHES, BRANCHES, displayPhone } from './src/data/branches.js';
 import { applyCards, fetchBranchCards, hoursText } from './src/data/branchLive.js';
 
@@ -495,7 +495,9 @@ async function exportLeadToSmartEsek(lead: {
   // מפתח ה-API של העסק ב-CRM (X-Tenant-Key) – רק הוא מזהה את העסק ב-/api/leads.
   // Vercel קודם, ואם אין שם – מ"מזהים וחיבורים" בפורטל (אתר). סניף – המפתח של העסק שלו.
   const branchInfo = lead.branch ? BRANCH_LEADS[lead.branch] : undefined;
-  const branchKey = branchInfo
+  // Signed for the branch's own business; the copied keys below are only for when there is no shared secret
+  const signed = crmSiteHeaders(branchInfo ? branchInfo.portalTenantId || 0 : 1);
+  const branchKey = signed ? 'signed' : branchInfo
     ? await branchSecret('SMARTESEK_TENANT_KEY', branchInfo.env, branchInfo.portalTenantId)
     : '';
   if (branchInfo && !branchKey) {
@@ -533,7 +535,7 @@ async function exportLeadToSmartEsek(lead: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Tenant-Key': tenantKey,
+        ...(signed || { 'X-Tenant-Key': tenantKey }),
       },
       body: JSON.stringify(payload),
     });
@@ -637,18 +639,15 @@ app.post('/api/visit-step', async (req, res) => {
   if (typeof visit !== 'string' || !/^[a-z0-9]{8,40}$/.test(visit) || !VISIT_STEPS.has(step)) return res.status(400).end();
   try {
     const info = typeof branch === 'string' ? BRANCH_LEADS[branch] : undefined;
-    // a branch without a CRM key: not counted, rather than counted in another branch
-    const key = info ? await branchSecret('SMARTESEK_TENANT_KEY', info.env, info.portalTenantId) : await siteSecret('SMARTESEK_TENANT_KEY');
-    if (key) {
+    const signed = crmSiteHeaders(info ? info.portalTenantId || 0 : 1); // no shared secret (local dev) = not counted
+    if (signed) {
       const r = await fetch('https://crm.smartesek.com/api/site-visits', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Tenant-Key': key },
+        headers: { 'Content-Type': 'application/json', ...signed },
         body: JSON.stringify({ visit, step, from: from === 'facebook' || from === 'instagram' ? from : 'other' }),
         signal: AbortSignal.timeout(8000),
       });
       if (!r.ok) console.warn('[visit-step] CRM answered', r.status);
-    } else {
-      console.warn('[visit-step] no CRM key for', branch || 'main');
     }
   } catch (e: any) {
     console.warn('[visit-step]', e?.message || e);

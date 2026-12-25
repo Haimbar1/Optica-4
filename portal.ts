@@ -103,6 +103,14 @@ export async function siteSecret(key: string): Promise<string> {
   return process.env[key] || (await vaultSecrets())[key] || '';
 }
 
+// How this server signs itself to the CRM for a branch (its portal business): the platform's shared secret, like
+// the other SmartEsek systems — no API key to copy, so none to go stale (Haim, 2026-12-25). null = no secret here
+// (local dev): the callers then use the old X-Tenant-Key.
+export function crmSiteHeaders(portalTenantId: number): Record<string, string> | null {
+  const secret = process.env.SSO_SHARED_SECRET;
+  return secret ? { 'x-site-token': signToken({ typ: 'site', portalTenantId }, secret) } : null;
+}
+
 // A branch's own key: its Vercel variable (e.g. SMARTESEK_TENANT_KEY_PARDES_HANNA), else the vault of
 // its own portal business ("מזהים וחיבורים" of that branch). Never the main business's key.
 export async function branchSecret(key: string, envName: string, portalTenantId: number | null): Promise<string> {
