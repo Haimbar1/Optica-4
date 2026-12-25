@@ -65,6 +65,34 @@ export function metaVisit(): Stored | null {
   return current;
 }
 
+// ── Every other visitor: what brought them (Haim, 2026-12-25 — a self-booked lead showed only "the calendar") ──
+const ORIGIN_KEY = 'optica_origin';
+
+/** The link's utm_source, a Google ad's click id, or the site / app they came from — undefined = nothing says. */
+export function detectOrigin(search: string, referrer: string, ownHost: string): string | undefined {
+  const params = new URLSearchParams(search);
+  const utm = (params.get('utm_source') || params.get('source') || '').trim().slice(0, 80);
+  if (utm) return utm;
+  if (params.get('gclid') || params.get('gbraid') || params.get('wbraid')) return 'google-ads';
+  const host = hostOf(referrer).replace(/^www\./, '');
+  return host && host !== ownHost.replace(/^www\./, '') && !/(^|\.)cal\.com$/.test(host) ? host.slice(0, 80) : undefined;
+}
+
+let origin: string | undefined;
+/** Kept 28 days like the Facebook visit; 'direct' = typed / a saved link / an app that doesn't say. */
+export function visitOrigin(): string {
+  if (origin || typeof window === 'undefined') return origin || 'direct';
+  origin = detectOrigin(window.location.search, document.referrer, window.location.hostname);
+  try {
+    if (origin) localStorage.setItem(ORIGIN_KEY, JSON.stringify({ origin, at: Date.now() }));
+    else {
+      const raw = JSON.parse(localStorage.getItem(ORIGIN_KEY) || 'null');
+      if (typeof raw?.origin === 'string' && Date.now() - raw.at < KEEP_MS) origin = raw.origin;
+    }
+  } catch { /* private mode */ }
+  return (origin ||= 'direct');
+}
+
 /** The lead's source as the CRM knows it (server/webSource.ts there) — null when not from Facebook / Instagram. */
 export function metaSourceName(): string | null {
   const v = metaVisit();
@@ -90,8 +118,10 @@ export const metaAd = (): MetaAd => metaVisit()?.ad || {};
 /** The same for a Cal.com booking: `metadata[...]` parameters come back in its booking webhook */
 export function metaCalParams(): Record<string, string> {
   const v = metaVisit();
-  if (!v) return {};
-  const out: Record<string, string> = { 'metadata[from]': v.platform };
+  // always said, so the CRM can tell a booking made on the site from one made on a bare cal.com link
+  const out: Record<string, string> = { 'metadata[origin]': visitOrigin() };
+  if (!v) return out;
+  out['metadata[from]'] = v.platform;
   Object.entries(metaIds()).forEach(([k, value]) => { out[`metadata[${k}]`] = value; });
   Object.entries(metaAd()).forEach(([k, value]) => { if (value) out[`metadata[${k}]`] = value; });
   return out;
@@ -151,6 +181,7 @@ export function openWhatsapp(branch: Branch | null): void {
 
 export function startVisitTracking(): void {
   metaVisit();
+  visitOrigin();
   trackStep('visit');
   // people who really looked, not a click by mistake
   setTimeout(() => { if (!document.hidden) trackStep('stayed'); }, 15_000);

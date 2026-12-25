@@ -35,6 +35,7 @@ recognises Facebook / Instagram by `fbclid`, the referrer or the in-app browser 
 own WhatsApp / bot links are never counted as Facebook). It can't tell a paid ad from a regular post. What it does:
 - the callback form's source becomes "פייסבוק (אתר)" / "אינסטגרם (אתר)" + fbclid / fbc / fbp; a Cal.com booking carries
   the same (and the ad: `metadata[campaign]` / `[adId]` / `[adsetId]`, from the link's utm_*, remembered with the visit) as `metadata[from]` / `metadata[fbclid]`… (`metaCalParams`), read back by the CRM's `server/calWebhook.ts`;
+- **every** booking also carries `metadata[origin]` (`visitOrigin`: utm_source / a Google ad's click id / the referring site, kept 28 days, else `direct`) — the CRM shows it as the lead's source; a booking without it was made on a bare cal.com link;
 - a WhatsApp link pressed by such a visitor opens with the ads' agreed line (`AD_OPENER`, BotApp's `isAdOpener`);
 - `trackStep` counts each step once per visit → `POST /api/visit-step` (server.ts) → the branch's CRM `/api/site-visits`
   → the CRM dashboard's "👣 מפייסבוק לאתר". No personal data. A new step = `VisitStep` here, `VISIT_STEPS` in
