@@ -1,4 +1,5 @@
 import { branchBySlug } from '../data/branches';
+import { metaCalParams } from './visitSource';
 
 // URL parameters (utm_campaign, utm_source, ...) passed on to Cal.com so they reach the booking webhook.
 // Cal.com fills a booking question whose identifier matches a parameter's name - the questions are
@@ -12,7 +13,8 @@ export function getCalUrlParams(): Record<string, string> {
   // "?campaign=..." (and the misspelled "?campiagn=..." in live ad links) is also accepted as the campaign name
   const campaign = params.campaign || params.campiagn;
   if (!params.utm_campaign && campaign) params.utm_campaign = campaign;
-  return params;
+  // came from Facebook / Instagram → said on the booking itself, whatever the link carried
+  return { ...params, ...metaCalParams() };
 }
 
 // Link to the site's booking page (the embedded Cal.com calendar), keeping the visit's other parameters.

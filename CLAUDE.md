@@ -27,3 +27,15 @@ Never type hours / addresses / phones of a branch into a component or text again
 - Phones (Haim, 2026-12-17): the card's `phones` list — each `{ label, number }`, the label written whole in
   the portal ("קביעת תור – חנה", "חנות – סמדר") and shown exactly as written, in its order; the first = the
   main phone (`branch.phone`). Don't add words like "חנות" / "קביעת תור" in front of a number in code.
+
+## Where a visitor came from — found by the site itself (Haim, 2026-12-25)
+
+Someone else runs פרדס חנה's Facebook campaign and its ad links must not be touched, so `src/utils/visitSource.ts`
+recognises Facebook / Instagram by `fbclid`, the referrer or the in-app browser (kept 28 days in localStorage; our
+own WhatsApp / bot links are never counted as Facebook). It can't tell a paid ad from a regular post. What it does:
+- the callback form's source becomes "פייסבוק (אתר)" / "אינסטגרם (אתר)" + fbclid / fbc / fbp; a Cal.com booking carries
+  the same as `metadata[from]` / `metadata[fbclid]`… (`metaCalParams`), read back by the CRM's `server/calWebhook.ts`;
+- a WhatsApp link pressed by such a visitor opens with the ads' agreed line (`AD_OPENER`, BotApp's `isAdOpener`);
+- `trackStep` counts each step once per visit → `POST /api/visit-step` (server.ts) → the branch's CRM `/api/site-visits`
+  → the CRM dashboard's "👣 מפייסבוק לאתר". No personal data. A new step = `VisitStep` here, `VISIT_STEPS` in
+  server.ts and in the CRM's `server/webSource.ts`, and its label in the CRM's `SiteVisitsCard.tsx`.

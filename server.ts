@@ -490,6 +490,7 @@ async function exportLeadToSmartEsek(lead: {
   message?: string;
   couponCode?: string; // חבר מביא חבר — the CRM links the lead to the code's owner
   branch?: string; // 'pardes-hanna' / 'shlomi' — the branch whose page the lead came from
+  metaIds?: Record<string, string>; // Facebook's click / browser ids (fbclid, fbc, fbp) — for the CRM's Conversions API
 }) {
   // מפתח ה-API של העסק ב-CRM (X-Tenant-Key) – רק הוא מזהה את העסק ב-/api/leads.
   // Vercel קודם, ואם אין שם – מ"מזהים וחיבורים" בפורטל (אתר). סניף – המפתח של העסק שלו.
@@ -515,6 +516,7 @@ async function exportLeadToSmartEsek(lead: {
     // field), so the customer's own text is sent under that name too — otherwise it was dropped.
     noteText: misrouted + (lead.message || ''),
     authorName: 'אתר',
+    ...(lead.metaIds || {}),
     ...(typeof lead.couponCode === 'string' && lead.couponCode.trim() ? { couponCode: lead.couponCode.trim().slice(0, 20) } : {}),
   };
   if (!tenantKey) {
@@ -616,11 +618,42 @@ app.post('/api/crm/lead', async (req, res) => {
     return res.status(400).json({ success: false, error: 'מספר טלפון אינו תקין בישראל (לדוגמה: 050-1234567 או 04-1234567)' });
   }
 
+  const metaIds: Record<string, string> = {};
+  for (const k of ['fbclid', 'fbc', 'fbp']) {
+    if (typeof req.body[k] === 'string' && req.body[k]) metaIds[k] = req.body[k].slice(0, 500);
+  }
   const result = await exportLeadToSmartEsek({
-    name, phone, source, campaign, message, couponCode,
+    name, phone, source, campaign, message, couponCode, metaIds,
     branch: typeof branch === 'string' && BRANCH_LEADS[branch] ? branch : undefined,
   });
   return res.json(result);
+});
+
+// What visitors do on the site (src/utils/visitSource.ts) → the branch's CRM. No personal data: a random
+// visit id, the step and facebook / instagram / other.
+const VISIT_STEPS = new Set(['visit', 'stayed', 'booking_page', 'calendar', 'form_open', 'lead_sent', 'booked', 'whatsapp', 'phone', 'chat']);
+app.post('/api/visit-step', async (req, res) => {
+  const { visit, step, branch, from } = req.body || {};
+  if (typeof visit !== 'string' || !/^[a-z0-9]{8,40}$/.test(visit) || !VISIT_STEPS.has(step)) return res.status(400).end();
+  try {
+    const info = typeof branch === 'string' ? BRANCH_LEADS[branch] : undefined;
+    // a branch without a CRM key: not counted, rather than counted in another branch
+    const key = info ? await branchSecret('SMARTESEK_TENANT_KEY', info.env, info.portalTenantId) : await siteSecret('SMARTESEK_TENANT_KEY');
+    if (key) {
+      const r = await fetch('https://crm.smartesek.com/api/site-visits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tenant-Key': key },
+        body: JSON.stringify({ visit, step, from: from === 'facebook' || from === 'instagram' ? from : 'other' }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) console.warn('[visit-step] CRM answered', r.status);
+    } else {
+      console.warn('[visit-step] no CRM key for', branch || 'main');
+    }
+  } catch (e: any) {
+    console.warn('[visit-step]', e?.message || e);
+  }
+  res.status(204).end();
 });
 
 // Appointment booking submission endpoint

@@ -4,9 +4,13 @@ import App from './App.tsx';
 import './index.css';
 import {applyStoredBranchCards, refreshBranchCards, useBranchDataVersion} from './branchStore';
 import { startFloatingClose } from './floatingClose';
+import { startVisitTracking } from './utils/visitSource';
 
 // a popup's X stays in reach when the popup is scrolled
 startFloatingClose();
+
+// where the visitor came from (Facebook's fbclid) and what they do on the site
+startVisitTracking();
 
 // Branch hours / address / phones come from the portal's "כרטיס סניף": the last known copy now,
 // a fresh one right after the first render.

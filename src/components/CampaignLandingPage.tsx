@@ -36,6 +36,7 @@ import {
   formatIsraeliPhone,
 } from '../utils/phoneValidation';
 import { getCalUrlParams, withCalUrlParams } from '../utils/calParams';
+import { metaIds, metaSourceName, openWhatsapp, trackStep } from '../utils/visitSource';
 import { BranchContacts } from './BranchContacts';
 import { BRANCHES, MULTI_BRANCH, DEFAULT_BRANCH, BranchSlug, dayName, whatsappLink, branchPhone, displayPhone, branchWhatsapp } from '../data/branches';
 import { useBranch, hoursInline, HoursGrid } from '../branchContext';
@@ -150,6 +151,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
         };
       })(w, 'https://app.cal.com/embed/embed.js', 'init');
       w.Cal('init', { origin: 'https://app.cal.com' });
+      for (const action of ['bookingSuccessful', 'bookingSuccessfulV2']) w.Cal('on', { action, callback: () => trackStep('booked') });
     }
     const el = document.getElementById('cal-inline-embed');
     if (el) el.innerHTML = '';
@@ -165,6 +167,12 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
     return () => clearTimeout(t);
   }, [gated, bookingMode, selectedDate, branch.calLink]);
 
+  // How far visitors get (counted once per visit): this page → the calendar / the callback form
+  useEffect(() => { trackStep('booking_page'); }, [branch.slug]);
+  useEffect(() => {
+    if (!gated) trackStep(bookingMode === 'calendar' && branch.calLink ? 'calendar' : 'form_open');
+  }, [gated, bookingMode, branch.slug, branch.calLink]);
+
   const scrollToBooking = () => {
     const el = document.getElementById('booking-above-fold-card');
     if (el) {
@@ -177,7 +185,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
     if (fab) {
       (fab as HTMLElement).click();
     } else {
-      window.open(waLink, '_blank');
+      openWhatsapp(branch);
     }
   };
 
@@ -210,7 +218,8 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
 
     // 1. Extract UTM parameters from current URL
     const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
-    const utmSource = urlParams.get('utm_source') || urlParams.get('source') || 'אתר';
+    // From Facebook / Instagram = said so, whatever the ad's link carried (see visitSource.ts)
+    const utmSource = metaSourceName() || urlParams.get('utm_source') || urlParams.get('source') || 'אתר';
     const utmCampaign = urlParams.get('utm_campaign') || urlParams.get('campaign') || urlParams.get('campiagn') || 'קמפיין משקפיים 150 ומולטיפוקל';
 
     // 2. Build CRM Lead Payload matching SmartEsek specifications with clean Israeli phone
@@ -227,6 +236,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
       message: customerMessage,
       // The server sends it to this branch's business in the CRM
       branch: branch.slug,
+      ...metaIds(),
       // The CRM links the lead to the customer who owns this code (חבר מביא חבר)
       ...(couponCode ? { couponCode } : {}),
     };
@@ -259,6 +269,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
       }
 
       if (crmRes.ok && (responseData as any)?.success) {
+        trackStep('lead_sent');
         console.log('%c✅ [SmartEsek CRM SUCCESS] הליד נשלח ונקלט בהצלחה!', 'color: #10B981; font-weight: bold; font-size: 13px;');
         console.log('📥 סטטוס תגובה:', status);
         console.log('📥 תשובה שהתקבלה מה-CRM:', responseData);
@@ -1292,7 +1303,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                   </button>
 
                   <a
-                    href="https://wa.me/972545404183?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A0%D7%99%20%D7%A4%D7%95%D7%A0%D7%94%20%D7%9E%D7%93%D7%A3%20%D7%94%D7%9E%D7%91%D7%A6%D7%A2%20%D7%91%D7%90%D7%95%D7%A4%D7%98%D7%99%D7%A7%D7%94%20%D7%94%D7%98%D7%95%D7%91%D7%94"
+                    href={whatsappLink(branch, `שלום, אני פונה מדף המבצע באופטיקה הטובה, סניף ${branch.name}`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold px-4 py-3.5 rounded-2xl transition-colors text-sm shadow-md"
