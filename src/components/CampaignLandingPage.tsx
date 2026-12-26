@@ -37,6 +37,7 @@ import {
 } from '../utils/phoneValidation';
 import { getCalUrlParams, withCalUrlParams } from '../utils/calParams';
 import { metaAd, metaIds, metaSourceName, openWhatsapp, trackStep } from '../utils/visitSource';
+import { sendLead } from '../utils/sendLead';
 import { BranchContacts } from './BranchContacts';
 import { BRANCHES, MULTI_BRANCH, DEFAULT_BRANCH, BranchSlug, dayName, whatsappLink, branchPhone, displayPhone, branchWhatsapp } from '../data/branches';
 import { useBranch, hoursInline, HoursGrid } from '../branchContext';
@@ -116,6 +117,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState(false); // the CRM didn't take the lead, after the retries
 
   const calUrl = hasCalendar ? withCalUrlParams(`https://cal.com/${branch.calLink}?date=${selectedDate}&layout=month_view`) : '';
 
@@ -205,6 +207,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
     }
     setPhoneError(null);
 
+    setSubmitError(false);
     setIsSubmitting(true);
 
     const interestLabel =
@@ -251,66 +254,31 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
       utm_campaign: urlParams.get('utm_campaign') || urlParams.get('campaign') || urlParams.get('campiagn') || '(לא נמצא ב-URL, נבחרה ברירת מחדל)',
     });
 
-    try {
-      // 4. Send Lead through our own backend, which relays it to SmartEsek CRM
-      //    with the tenant key (server-side only — never exposed to the browser).
-      const crmRes = await fetch('/api/crm/lead', {
+    // 4. Send the lead through our own backend, which relays it to SmartEsek CRM with the business's
+    //    key (server-side only). It is tried up to 3 times; only a lead the CRM really took shows
+    //    "התקבלה" — otherwise the visitor is told, and offered WhatsApp / the phone (Haim, 2026-12-26:
+    //    a failed send used to show success and nobody ever called).
+    const { ok, error } = await sendLead(leadPayload);
+    if (!ok) {
+      console.error('[lead form] not sent to the CRM:', error);
+      setSubmitError(true);
+      setIsSubmitting(false);
+      return;
+    }
+    trackStep('lead_sent');
+
+    // 5. A copy to the n8n webhook — never holds the visitor's screen
+    if (BUSINESS_INFO.webBotWebhook) {
+      fetch(BUSINESS_INFO.webBotWebhook, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(leadPayload),
-      });
-
-      const status = crmRes.status;
-      const rawText = await crmRes.text().catch(() => '');
-      let responseData: any = rawText;
-      try {
-        responseData = JSON.parse(rawText);
-      } catch {
-        responseData = rawText;
-      }
-
-      if (crmRes.ok && (responseData as any)?.success) {
-        trackStep('lead_sent');
-        console.log('%c✅ [SmartEsek CRM SUCCESS] הליד נשלח ונקלט בהצלחה!', 'color: #10B981; font-weight: bold; font-size: 13px;');
-        console.log('📥 סטטוס תגובה:', status);
-        console.log('📥 תשובה שהתקבלה מה-CRM:', responseData);
-        console.log('📦 כל הפרטים שנשלחו:', leadPayload);
-      } else {
-        const errorReason =
-          typeof responseData === 'object' && (responseData as any)?.error
-            ? (responseData as any).error
-            : typeof responseData === 'string' && responseData
-            ? responseData
-            : `HTTP ${status}`;
-
-        console.error('%c❌ [SmartEsek CRM FAILED] שליחת הליד ל-CRM נכשלה!', 'color: #EF4444; font-weight: bold; font-size: 13px;');
-        console.error('⚠️ סטטוס שגיאה:', status);
-        console.error('⚠️ מדוע לא הצליח (סיבת הכישלון):', errorReason);
-        console.error('📥 תשובה מלאה שהתקבלה מהשרת:', responseData);
-        console.error('📦 כל הפרטים שנשלחו:', leadPayload);
-      }
-    } catch (err: any) {
-      console.error('%c❌ [SmartEsek CRM ERROR] אירעה שגיאת תקשורת:', 'color: #EF4444; font-weight: bold; font-size: 13px;', err);
-      console.error('⚠️ סיבת השגיאה:', err.message || err);
-      console.error('📦 כל הפרטים שנשלחו:', leadPayload);
-    }
-
-    // 5. Fire to n8n webhook notification as well
-    try {
-      if (BUSINESS_INFO.webBotWebhook) {
-        await fetch(BUSINESS_INFO.webBotWebhook, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...leadPayload,
-            interest: interestLabel,
-            rawNotes: leadNotes.trim(),
-            timestamp: new Date().toISOString(),
-          }),
-        }).catch(() => null);
-      }
-    } catch {
-      // Fallback is smooth
+        body: JSON.stringify({
+          ...leadPayload,
+          interest: interestLabel,
+          rawNotes: leadNotes.trim(),
+          timestamp: new Date().toISOString(),
+        }),
+      }).catch(() => null);
     }
 
     // 6. Push a custom GTM dataLayer event so a Meta Pixel / Conversions API
@@ -329,10 +297,9 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
       });
     } catch {
       // Fallback is smooth
-    } finally {
-      setIsSubmitting(false);
-      setSubmitSuccess(true);
     }
+    setIsSubmitting(false);
+    setSubmitSuccess(true);
   };
 
   return (
@@ -887,6 +854,24 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                         />
                       </div>
 
+                      {/* Not sent, even after the retries: what they typed stays, and a way to reach us now */}
+                      {submitError && (
+                        <div id="lead-send-error" role="alert" className="bg-red-50 border-2 border-red-300 rounded-2xl p-4 text-center space-y-3">
+                          <p className="text-sm font-bold text-red-800 leading-relaxed">
+                            הפרטים לא נשלחו בגלל תקלה זמנית. אפשר לשלוח לנו אותם בוואטסאפ בלחיצה אחת, או לנסות שוב.
+                          </p>
+                          <a
+                            href={whatsappLink(branch, `שלום, השארתי פרטים באתר והשליחה לא הצליחה. ${leadName.trim() ? `שמי ${leadName.trim()}, ` : ''}הטלפון שלי ${leadPhone.trim()}${leadNotes.trim() ? `, ${leadNotes.trim()}` : ''}. אשמח שתחזרו אליי לקביעת תור לבדיקה.`)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-xs transition-colors"
+                          >
+                            <MessageCircle className="w-4 h-4 fill-white" />
+                            <span>שליחת הפרטים בוואטסאפ</span>
+                          </a>
+                        </div>
+                      )}
+
                       {/* Submit Button */}
                       <button
                         type="submit"
@@ -899,7 +884,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
                         ) : (
                           <>
                             <Send className="w-4 h-4" />
-                            <span>חזרו אליי לקביעת תור (ללא עלות)</span>
+                            <span>{submitError ? 'לנסות לשלוח שוב' : 'חזרו אליי לקביעת תור (ללא עלות)'}</span>
                           </>
                         )}
                       </button>
