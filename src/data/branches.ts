@@ -81,8 +81,8 @@ export const DEFAULT_WEB_BOT: WebBot = {
     'הגעת לאופטיקה החברתית במושב אמירים.\nאנחנו מאמינים שראייה טובה מתחילה מיחס טוב.\n\nלא צריך להתרוצץ - אצלנו תמצא את כל מה שצריך במקום אחד:\n✅ בדיקת ראייה מתקדמת ומדויקת בחינם.\n✅ מבחר עצום של מסגרות בכל סגנון ותקציב.\n✅ שירות אישי וחם, עם התאמה מושלמת לצרכים שלך.\nאפשרויות:\nתיאום תור \nאיך מגיעים אליכם\nעדשות מולטיפוקל \nמהי אופטיקה חברתית\nסוגי מסגרות ומחירים\nמהם מרשמים רגילים\n\nמתי המשקפיים מוכנים',
 };
 
-/** The n8n webhook every web bot talks to (it answers by the bot_id it gets) */
-export const WEB_BOT_WEBHOOK = 'https://n8n.srv1239769.hstgr.cloud/webhook/65325d34-0c9e-4cc3-8b7c-c03c47105b3a';
+/** BotApp's chat address every web bot talks to (it answers by the bot_id it gets) */
+export const WEB_BOT_WEBHOOK = 'https://app.smartesek.com/api/public/chat';
 
 export const SITE_URL = 'https://www.goodoptika.com';
 export const BRAND_NAME = 'האופטיקה החברתית';

@@ -280,10 +280,10 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', store: 'האופטיקה החברתית - אמירים' });
 });
 
-// Proxy to n8n Web Bot webhook
+// Proxy to the SmartEsek bot (BotApp)
 app.post('/api/bot/web', async (req, res) => {
   const { message, buttonId, sessionId, sessionID, userPhone, userName } = req.body;
-  const webhookUrl = 'https://n8n.srv1239769.hstgr.cloud/webhook/65325d34-0c9e-4cc3-8b7c-c03c47105b3a';
+  const webhookUrl = 'https://app.smartesek.com/api/public/chat';
 
   // Extract / normalize phone number if provided or present in message
   let normalizedPhone = userPhone ? normalizePhoneToInternational(userPhone) : '';
@@ -307,7 +307,7 @@ app.post('/api/bot/web', async (req, res) => {
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000); // 25s max wait for n8n AI workflow
+    const timeoutId = setTimeout(() => controller.abort(), 25000); // 25s max wait for the bot
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
@@ -359,13 +359,13 @@ app.post('/api/bot/web', async (req, res) => {
             reply: replyText || 'תשובה מבוט האופטיקה',
             buttons,
             imageUrl,
-            source: 'n8n_web_webhook',
+            source: 'smartesek_bot',
           });
         }
       }
     }
   } catch (err: any) {
-    console.warn('n8n Web webhook unreachable or timed out:', err?.message || err);
+    console.warn('SmartEsek bot unreachable or timed out:', err?.message || err);
   }
 
   // Try Gemini AI if available
@@ -440,40 +440,9 @@ ${branchLines}- תיאום תורים לבדיקת ראייה: ישירות בי
   return res.json({ reply: fallbackReply, buttons: fallbackButtons, source: 'optics_smart_fallback' });
 });
 
-// Proxy to n8n WhatsApp Bot webhook
+// The WhatsApp link (n8n's old WhatsApp webhook is no longer called)
 app.post('/api/bot/whatsapp', async (req, res) => {
-  const { message, userPhone, userName, sessionId, sessionID } = req.body;
-  const webhookUrl = 'https://n8n.srv1239769.hstgr.cloud/webhook/c89a7e0e-10af-4d85-89fd-8652b2d1b1ab';
-
-  const normalizedPhone = userPhone ? normalizePhoneToInternational(userPhone) : '972545404183';
-  const effectiveSessionId = normalizedPhone || sessionId || sessionID || 'whatsapp-session';
-
-  try {
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message,
-        sessionId: effectiveSessionId,
-        sessionID: effectiveSessionId,
-        userPhone: normalizedPhone,
-        userName: userName || '',
-        timestamp: new Date().toISOString(),
-      }),
-    });
-
-    if (response.ok) {
-      const data = await response.json().catch(() => null);
-      return res.json({
-        success: true,
-        data,
-        source: 'n8n_whatsapp_webhook',
-      });
-    }
-  } catch (err) {
-    console.warn('n8n WhatsApp webhook call:', err);
-  }
-
+  const { message } = req.body;
   return res.json({
     success: true,
     whatsappUrl: `https://wa.me/972545404183?text=${encodeURIComponent(message || 'שלום, אשמח לקבל פרטים על האופטיקה החברתית באמירים')}`,
@@ -657,14 +626,13 @@ app.post('/api/visit-step', async (req, res) => {
 
 // Appointment booking submission endpoint
 app.post('/api/appointments', async (req, res) => {
-  const { fullName, phone, email, appointmentType, preferredDate, preferredTime, notes, sessionId, sessionID } = req.body;
+  const { fullName, phone, email, appointmentType, preferredDate, preferredTime, notes } = req.body;
 
   if (!fullName || !phone) {
     return res.status(400).json({ error: 'נא למלא שם מלא ומספר טלפון' });
   }
 
   const normalizedPhone = normalizePhoneToInternational(phone);
-  const effectiveSessionId = normalizedPhone || sessionId || sessionID || 'appointment-session';
   const recipientEmail = 'haim.bar@gmail.com';
 
   const newAppointment = {
@@ -686,25 +654,7 @@ app.post('/api/appointments', async (req, res) => {
 
   console.log(`[APPOINTMENT NOTIFICATION] Sending new booking details for ${fullName} (${normalizedPhone}) to ${recipientEmail}...`);
 
-  // Send payload to webhook configured to forward email to haim.bar@gmail.com
-  try {
-    fetch('https://n8n.srv1239769.hstgr.cloud/webhook/65325d34-0c9e-4cc3-8b7c-c03c47105b3a', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event: 'NEW_APPOINTMENT',
-        sessionId: effectiveSessionId,
-        sessionID: effectiveSessionId,
-        userPhone: normalizedPhone,
-        recipient_email: recipientEmail,
-        appointment: newAppointment,
-        email_subject: `בקשת תור חדשה לבדיקת ראייה - ${fullName}`,
-        email_body: `תור חדש נרשם באתר האופטיקה החברתית:\n- שם: ${fullName}\n- טלפון (בינלאומי): ${normalizedPhone}\n- מייל: ${email || 'לא צויין'}\n- סוג שירות: ${appointmentType}\n- תאריך מבוקש: ${preferredDate}\n- שעה מבוקשת: ${preferredTime}\n- הערות: ${notes || 'ללא'}`
-      }),
-    }).catch((err) => console.error('Webhook error:', err));
-  } catch (e) {}
-
-  // Also export lead to SmartEsek CRM
+  // The request goes to SmartEsek CRM (a copy to n8n only reached its chat bot; removed 2026-12-27)
   exportLeadToSmartEsek({
     name: fullName,
     phone: phone,

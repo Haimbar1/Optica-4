@@ -6,8 +6,6 @@ export const BUSINESS_INFO = {
   // (address, Waze, booking link and opening hours: the portal's branch card → src/data/branches.ts)
   phoneZvika: '055-250-2584',
   phoneZvikaRaw: '0552502584',
-  webBotWebhook: 'https://n8n.srv1239769.hstgr.cloud/webhook/65325d34-0c9e-4cc3-8b7c-c03c47105b3a',
-  whatsappBotWebhook: 'https://n8n.srv1239769.hstgr.cloud/webhook/c89a7e0e-10af-4d85-89fd-8652b2d1b1ab',
   whatsappAgentPhone: '+972 54-540-4183',
   whatsappAgentPhoneRaw: '972545404183',
   whatsappAgentUrl: 'https://wa.me/972545404183',

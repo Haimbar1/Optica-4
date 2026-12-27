@@ -267,21 +267,7 @@ export const CampaignLandingPage: React.FC<CampaignLandingPageProps> = ({
     }
     trackStep('lead_sent');
 
-    // 5. A copy to the n8n webhook — never holds the visitor's screen
-    if (BUSINESS_INFO.webBotWebhook) {
-      fetch(BUSINESS_INFO.webBotWebhook, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...leadPayload,
-          interest: interestLabel,
-          rawNotes: leadNotes.trim(),
-          timestamp: new Date().toISOString(),
-        }),
-      }).catch(() => null);
-    }
-
-    // 6. Push a custom GTM dataLayer event so a Meta Pixel / Conversions API
+    // 5. Push a custom GTM dataLayer event so a Meta Pixel / Conversions API
     //    tag can be wired up in GTM for this "callback request" lead —
     //    unlike the Cal.com calendar booking (sent to Meta from n8n), this
     //    form has no other event hook for Meta today.
