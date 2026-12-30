@@ -63,6 +63,9 @@ export function calLinkFrom(link: string | undefined): string {
   return m ? m[1] : '';
 }
 
+/** The card's booking link is a page of this site (the bot sends customers here, 2026-12-30). */
+const isOwnSite = (link: string | undefined) => /^https?:\/\/(?:www\.)?goodoptika\.com(?:[/?#]|$)/i.test((link || '').trim());
+
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 /** The card's phones; a card from before the list (one phone + "who answers") → that one phone. */
@@ -83,7 +86,7 @@ export function applyCard(b: Branch, card: PortalBranchCard): void {
   b.phone = b.phones[0]?.number || '';
   b.whatsapp = str(card.whatsapp).replace(/\D/g, '');
   b.wazeUrl = str(card.wazeUrl);
-  b.calLink = calLinkFrom(card.bookingLink);
+  b.calLink = calLinkFrom(card.bookingLink) || (isOwnSite(card.bookingLink) ? b.siteCalLink || '' : '');
 }
 
 /** Lay every card we have onto its branch. Returns whether anything shown changed. */

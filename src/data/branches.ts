@@ -44,6 +44,9 @@ export interface Branch {
   geo?: { lat: number; lng: number };
   /** The branch's own Cal.com event: "<user>/<event>" — empty = no online calendar yet */
   calLink: string;
+  /** The calendar the site opens when the card's booking link is the site's own page (what the bot sends
+   *  customers) instead of a Cal.com link. A Cal.com link in the card always wins. */
+  siteCalLink?: string;
   /** Opening hours — from the portal's card */
   hours: BranchHours[];
   /** The main phone, "055-250-2584" — the first of `phones` (Google, "call us") */
@@ -118,6 +121,7 @@ export const ALL_BRANCHES: Branch[] = [
     name: 'פרדס חנה-כרכור',
     inName: 'בפרדס חנה-כרכור',
     ...FROM_PORTAL(),
+    siteCalLink: 'haoptika-hatova/pardes-hana-30min',
     distanceNote: 'ליד בנימינה, חדרה וזכרון יעקב',
     // Opened Tuesday 24.11.2026 — the site offers days from then (opensOn).
     opensOn: '2026-11-24',
