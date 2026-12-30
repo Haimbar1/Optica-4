@@ -107,6 +107,7 @@ export const ALL_BRANCHES: Branch[] = [
     name: 'אמירים',
     inName: 'באמירים',
     ...FROM_PORTAL(),
+    siteCalLink: 'haoptika-hatova/30min',
     distanceNote: "15 דק' מכרמיאל, 20 דק' מצפת",
     geo: { lat: 32.936389, lng: 35.454517 },
     nearby: ['כרמיאל', 'צפת', 'ראש פינה', 'חצור הגלילית', 'מירון', 'ספסופה', 'כפר שמאי', 'פקיעין', 'מגדל תפן', 'מרום הגליל'],
@@ -143,6 +144,7 @@ export const ALL_BRANCHES: Branch[] = [
     name: 'שלומי',
     inName: 'בשלומי',
     ...FROM_PORTAL(),
+    siteCalLink: 'haoptika-hatova/shlomi-30min',
     distanceNote: 'ליד נהריה, מעלות ומצובה',
     // Open since 15.12.2026, run by אמירים' team
     nearby: ['שלומי', 'נהריה', 'מעלות-תרשיחא', 'מצובה', 'בצת', 'חניתה', 'אילון', 'גורן', 'כפר ורדים', 'מטה אשר'],
